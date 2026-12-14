@@ -1542,7 +1542,7 @@
                         const pWcm = (w_mm / 10).toFixed(1);
                         const pHcm = (h_mm / 10).toFixed(1);
 
-                        slotEl.className = `photo-slot group ${state.showCutLines ? 'cut-border' : ''}`;
+                        slotEl.className = `photo-slot group flex flex-col ${state.showCutLines ? 'cut-border' : ''}`;
                         slotEl.draggable = true;
                         slotEl.dataset.index = globalIdx;
 
@@ -1551,6 +1551,10 @@
                         slotEl.addEventListener('dragover', onSlotDragOver);
                         slotEl.addEventListener('dragleave', onSlotDragLeave);
                         slotEl.addEventListener('drop', onSlotDrop);
+
+                        // Separate Photo Area (never covered by the name bar below)
+                        const imgWrap = document.createElement('div');
+                        imgWrap.className = 'relative flex-1 min-h-0 w-full overflow-hidden bg-slate-50';
 
                         // Photo image element with rotation/zoom/offset transforms
                         const img = document.createElement('img');
@@ -1570,20 +1574,21 @@
                             img.style.transform = `rotate(${photo.rotation}deg) scale(${photo.zoom})`;
                         }
 
-                        slotEl.appendChild(img);
+                        imgWrap.appendChild(img);
+                        slotEl.appendChild(imgWrap);
 
                         // Optional tiny number tag
                         if (state.showNumberTags) {
                             const tag = document.createElement('div');
                             tag.className = 'absolute top-1 left-1 bg-white/85 text-slate-800 font-bold px-1.5 py-0.5 rounded text-[10px] shadow-xs pointer-events-none';
                             tag.textContent = `#${globalIdx + 1}`;
-                            slotEl.appendChild(tag);
+                            imgWrap.appendChild(tag);
                         }
 
-                        // Photo Name & Extra Label Under Photo
+                        // Separate Name & Extra Label Strip Below Photo
                         if (state.showPhotoNames && (photo.noteTitle || photo.noteSub)) {
                             const captionBar = document.createElement('div');
-                            captionBar.className = 'absolute inset-x-0 bottom-0 bg-white/92 backdrop-blur-[1px] border-t border-slate-200/80 px-1.5 py-0.5 text-center pointer-events-none';
+                            captionBar.className = 'shrink-0 w-full bg-white border-t border-slate-200 px-1.5 py-0.5 text-center pointer-events-none';
                             const titleHtml = photo.noteTitle
                                 ? `<div class="text-[10px] font-bold text-slate-900 truncate leading-tight">${escapeHtml(photo.noteTitle)}</div>`
                                 : '';
@@ -1845,13 +1850,22 @@
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(0, 0, targetW, targetH);
 
+                    const showCaptionBar = state.showPhotoNames && Boolean(photo.noteTitle || photo.noteSub);
+                    const hasSub = Boolean(photo.noteSub && photo.noteSub.trim());
+                    const barH = showCaptionBar ? Math.round(targetH * (hasSub ? 0.14 : 0.095)) : 0;
+                    const photoAreaH = targetH - barH;
+
+                    // Draw photo strictly inside top photoAreaH (separate from bottom name strip)
                     ctx.save();
-                    ctx.translate(targetW / 2, targetH / 2);
+                    ctx.beginPath();
+                    ctx.rect(0, 0, targetW, photoAreaH);
+                    ctx.clip();
+                    ctx.translate(targetW / 2, photoAreaH / 2);
                     ctx.rotate((photo.rotation * Math.PI) / 180);
 
                     const isRotated = (photo.rotation % 180) !== 0;
-                    const slotW = isRotated ? targetH : targetW;
-                    const slotH = isRotated ? targetW : targetH;
+                    const slotW = isRotated ? photoAreaH : targetW;
+                    const slotH = isRotated ? targetW : photoAreaH;
 
                     const imgRatio = img.naturalWidth / img.naturalHeight;
                     const slotRatio = slotW / slotH;
@@ -1890,7 +1904,7 @@
 
                     // Optional tiny number badge
                     if (state.showNumberTags) {
-                        const badgeH = Math.round(targetH * 0.08);
+                        const badgeH = Math.round(photoAreaH * 0.085);
                         const badgeW = Math.round(badgeH * 1.8);
                         const pad = Math.round(targetW * 0.025);
 
@@ -1904,17 +1918,15 @@
                         ctx.fillText(`#${indexNumber}`, pad + badgeW / 2, pad + badgeH / 2);
                     }
 
-                    // Photo Name & Extra Label Under Photo
-                    if (state.showPhotoNames && (photo.noteTitle || photo.noteSub)) {
-                        const hasSub = Boolean(photo.noteSub && photo.noteSub.trim());
-                        const barH = Math.round(targetH * (hasSub ? 0.14 : 0.095));
-                        ctx.fillStyle = 'rgba(255, 255, 255, 0.93)';
-                        ctx.fillRect(0, targetH - barH, targetW, barH);
-                        ctx.strokeStyle = 'rgba(203, 213, 225, 0.9)';
+                    // Separate Name & Extra Label Strip Below Photo
+                    if (showCaptionBar) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, photoAreaH, targetW, barH);
+                        ctx.strokeStyle = '#cbd5e1';
                         ctx.lineWidth = Math.max(1, Math.round(targetH * 0.003));
                         ctx.beginPath();
-                        ctx.moveTo(0, targetH - barH);
-                        ctx.lineTo(targetW, targetH - barH);
+                        ctx.moveTo(0, photoAreaH);
+                        ctx.lineTo(targetW, photoAreaH);
                         ctx.stroke();
 
                         ctx.fillStyle = '#0f172a';
@@ -1922,14 +1934,14 @@
                         ctx.font = `bold ${titleFontSize}px Inter, sans-serif`;
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'middle';
-                        const titleY = hasSub ? targetH - barH * 0.65 : targetH - barH * 0.5;
+                        const titleY = hasSub ? photoAreaH + barH * 0.35 : photoAreaH + barH * 0.5;
                         ctx.fillText((photo.noteTitle || '').slice(0, 36), targetW / 2, titleY, targetW * 0.92);
 
                         if (hasSub) {
                             ctx.fillStyle = '#64748b';
                             const subFontSize = Math.max(11, Math.round(targetH * 0.034));
                             ctx.font = `500 ${subFontSize}px Inter, sans-serif`;
-                            ctx.fillText(photo.noteSub.slice(0, 42), targetW / 2, targetH - barH * 0.28, targetW * 0.92);
+                            ctx.fillText(photo.noteSub.slice(0, 42), targetW / 2, photoAreaH + barH * 0.72, targetW * 0.92);
                         }
                     }
 
