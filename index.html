@@ -565,6 +565,21 @@
                         </div>
                         <input id="number-tag-toggle" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer">
                     </label>
+
+                    <!-- Photo Name Under Photo Toggle -->
+                    <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-semibold text-slate-800">Show Name Under Photo</div>
+                            <div class="text-[11px] text-slate-500">Prints photo name &amp; label at bottom</div>
+                        </div>
+                        <input id="photo-name-toggle" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded cursor-pointer">
+                    </label>
+
+                    <!-- Bulk Name Button -->
+                    <button id="open-bulk-name-btn" type="button" class="w-full py-2 px-3 text-xs font-semibold rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="tags" class="w-3.5 h-3.5"></i>
+                        <span>Bulk Name &amp; Labels</span>
+                    </button>
                 </div>
 
                 <!-- Privacy & Branding Footer Note -->
@@ -776,6 +791,13 @@
                     </div>
                 </div>
 
+                <!-- Per-Photo Name & Subtitle Under Photo -->
+                <div class="mt-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <div class="text-xs font-bold text-slate-800">Photo Name &amp; Label (Under Photo)</div>
+                    <input id="modal-name-input" type="text" placeholder="Photo name (e.g. Plant Cell Diagram)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input id="modal-sub-input" type="text" placeholder="Extra label / chapter / date (optional)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
                 <!-- Per-Photo Custom Size Controls -->
                 <div class="mt-3 p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
                     <div class="flex items-center justify-between mb-1.5">
@@ -868,6 +890,44 @@
         </div>
     </div>
 
+    <!-- Bulk Name & Labels Modal -->
+    <div id="bulk-name-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-5 shadow-xl border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="tags" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-base">Bulk Name &amp; Labels</h3>
+                </div>
+                <button id="close-bulk-modal" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-4">
+                <!-- Mode A: Prefix + Auto Number -->
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                    <div class="text-xs font-bold text-slate-800">Option 1: Prefix + Auto Numbering</div>
+                    <input id="bulk-prefix-input" type="text" placeholder="e.g. Biology Diagram or Study Note" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input id="bulk-sub-input" type="text" placeholder="Extra label under all photos (optional, e.g. Class 10)" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button id="bulk-apply-prefix-btn" type="button" class="w-full py-2 px-3 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                        Apply Prefix (#1, #2, #3...) to All Photos
+                    </button>
+                </div>
+
+                <!-- Mode B: One Name Per Line -->
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                    <div class="text-xs font-bold text-slate-800">Option 2: Custom List (One Name Per Line)</div>
+                    <textarea id="bulk-list-textarea" rows="4" placeholder="Plant Cell&#10;Animal Cell&#10;Mitosis Stage 1&#10;Optics Ray Diagram" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    <button id="bulk-apply-list-btn" type="button" class="w-full py-2 px-3 text-xs font-semibold rounded-xl border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 transition">
+                        Apply Line-by-Line Names
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Custom Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -886,6 +946,7 @@
             showCutLines: true,
             showCropMarks: true,
             showNumberTags: false,
+            showPhotoNames: true,
             previewZoom: 0.85,       // Visual preview zoom scale
             editingPhotoId: null,
             draggedIndex: null,
@@ -943,6 +1004,15 @@
             cutLinesToggle: document.getElementById('cut-lines-toggle'),
             cropMarksToggle: document.getElementById('crop-marks-toggle'),
             numberTagToggle: document.getElementById('number-tag-toggle'),
+            photoNameToggle: document.getElementById('photo-name-toggle'),
+            openBulkNameBtn: document.getElementById('open-bulk-name-btn'),
+            bulkNameModal: document.getElementById('bulk-name-modal'),
+            closeBulkModal: document.getElementById('close-bulk-modal'),
+            bulkPrefixInput: document.getElementById('bulk-prefix-input'),
+            bulkSubInput: document.getElementById('bulk-sub-input'),
+            bulkApplyPrefixBtn: document.getElementById('bulk-apply-prefix-btn'),
+            bulkListTextarea: document.getElementById('bulk-list-textarea'),
+            bulkApplyListBtn: document.getElementById('bulk-apply-list-btn'),
 
             statTotalPhotos: document.getElementById('stat-total-photos'),
             statGridLayout: document.getElementById('stat-grid-layout'),
@@ -1001,6 +1071,8 @@
             modalDimLabel: document.getElementById('modal-dim-label'),
             modalPreviewFrame: document.getElementById('modal-preview-frame'),
             modalPreviewImg: document.getElementById('modal-preview-img'),
+            modalNameInput: document.getElementById('modal-name-input'),
+            modalSubInput: document.getElementById('modal-sub-input'),
             modalWidthInput: document.getElementById('modal-width-cm'),
             modalHeightInput: document.getElementById('modal-height-cm'),
             modalUseDefaultSizeBtn: document.getElementById('modal-use-default-size-btn'),
@@ -1245,6 +1317,7 @@
                                 heightCm: state.photoHeightCm,
                                 customSize: false,
                                 noteTitle: cleanTitleFromFilename(file.name),
+                                noteSub: '',
                                 noteText: getRandomParagraph(Math.floor(Math.random() * RANDOM_NOTE_PARAGRAPHS.length))
                             });
                         };
@@ -1348,6 +1421,7 @@
                     heightCm: state.photoHeightCm,
                     customSize: false,
                     noteTitle: `${label} #${i + 1}`,
+                    noteSub: '',
                     noteText: getRandomParagraph(i)
                 });
             }
@@ -1501,9 +1575,23 @@
                         // Optional tiny number tag
                         if (state.showNumberTags) {
                             const tag = document.createElement('div');
-                            tag.className = 'absolute bottom-1 left-1 bg-white/85 text-slate-800 font-bold px-1.5 py-0.5 rounded text-[10px] shadow-xs pointer-events-none';
+                            tag.className = 'absolute top-1 left-1 bg-white/85 text-slate-800 font-bold px-1.5 py-0.5 rounded text-[10px] shadow-xs pointer-events-none';
                             tag.textContent = `#${globalIdx + 1}`;
                             slotEl.appendChild(tag);
+                        }
+
+                        // Photo Name & Extra Label Under Photo
+                        if (state.showPhotoNames && (photo.noteTitle || photo.noteSub)) {
+                            const captionBar = document.createElement('div');
+                            captionBar.className = 'absolute inset-x-0 bottom-0 bg-white/92 backdrop-blur-[1px] border-t border-slate-200/80 px-1.5 py-0.5 text-center pointer-events-none';
+                            const titleHtml = photo.noteTitle
+                                ? `<div class="text-[10px] font-bold text-slate-900 truncate leading-tight">${escapeHtml(photo.noteTitle)}</div>`
+                                : '';
+                            const subHtml = photo.noteSub
+                                ? `<div class="text-[9px] text-slate-500 truncate leading-tight">${escapeHtml(photo.noteSub)}</div>`
+                                : '';
+                            captionBar.innerHTML = titleHtml + subHtml;
+                            slotEl.appendChild(captionBar);
                         }
 
                         // Tap-to-edit indicator for touch devices
@@ -1807,13 +1895,42 @@
                         const pad = Math.round(targetW * 0.025);
 
                         ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-                        ctx.fillRect(pad, targetH - badgeH - pad, badgeW, badgeH);
+                        ctx.fillRect(pad, pad, badgeW, badgeH);
 
                         ctx.fillStyle = '#0f172a';
                         ctx.font = `bold ${Math.round(badgeH * 0.65)}px Inter, sans-serif`;
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'middle';
-                        ctx.fillText(`#${indexNumber}`, pad + badgeW / 2, targetH - badgeH / 2 - pad);
+                        ctx.fillText(`#${indexNumber}`, pad + badgeW / 2, pad + badgeH / 2);
+                    }
+
+                    // Photo Name & Extra Label Under Photo
+                    if (state.showPhotoNames && (photo.noteTitle || photo.noteSub)) {
+                        const hasSub = Boolean(photo.noteSub && photo.noteSub.trim());
+                        const barH = Math.round(targetH * (hasSub ? 0.14 : 0.095));
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.93)';
+                        ctx.fillRect(0, targetH - barH, targetW, barH);
+                        ctx.strokeStyle = 'rgba(203, 213, 225, 0.9)';
+                        ctx.lineWidth = Math.max(1, Math.round(targetH * 0.003));
+                        ctx.beginPath();
+                        ctx.moveTo(0, targetH - barH);
+                        ctx.lineTo(targetW, targetH - barH);
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#0f172a';
+                        const titleFontSize = Math.max(14, Math.round(targetH * 0.045));
+                        ctx.font = `bold ${titleFontSize}px Inter, sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        const titleY = hasSub ? targetH - barH * 0.65 : targetH - barH * 0.5;
+                        ctx.fillText((photo.noteTitle || '').slice(0, 36), targetW / 2, titleY, targetW * 0.92);
+
+                        if (hasSub) {
+                            ctx.fillStyle = '#64748b';
+                            const subFontSize = Math.max(11, Math.round(targetH * 0.034));
+                            ctx.font = `500 ${subFontSize}px Inter, sans-serif`;
+                            ctx.fillText(photo.noteSub.slice(0, 42), targetW / 2, targetH - barH * 0.28, targetW * 0.92);
+                        }
                     }
 
                     resolve(canvas.toDataURL('image/jpeg', 0.92));
@@ -1833,6 +1950,8 @@
             const wCm = photo.widthCm ?? state.photoWidthCm;
             const hCm = photo.heightCm ?? state.photoHeightCm;
 
+            els.modalNameInput.value = photo.noteTitle ?? '';
+            els.modalSubInput.value = photo.noteSub ?? '';
             els.modalWidthInput.value = wCm.toFixed(1);
             els.modalHeightInput.value = hCm.toFixed(1);
             els.modalPreviewImg.src = photo.src;
@@ -2074,6 +2193,57 @@
                 renderAll();
             });
 
+            els.photoNameToggle.addEventListener('change', (e) => {
+                state.showPhotoNames = e.target.checked;
+                renderAll();
+            });
+
+            // Bulk Name & Labels Modal
+            const openBulkModal = () => {
+                if (!state.photos.length) {
+                    showToast('Upload or load sample photos first!', 'info');
+                    return;
+                }
+                els.bulkListTextarea.value = state.photos.map(p => p.noteTitle || '').join('\n');
+                els.bulkNameModal.classList.remove('hidden');
+                els.bulkNameModal.classList.add('flex');
+            };
+            const closeBulkModal = () => {
+                els.bulkNameModal.classList.add('hidden');
+                els.bulkNameModal.classList.remove('flex');
+            };
+            els.openBulkNameBtn.addEventListener('click', openBulkModal);
+            els.closeBulkModal.addEventListener('click', closeBulkModal);
+            els.bulkNameModal.addEventListener('click', (e) => {
+                if (e.target === els.bulkNameModal) closeBulkModal();
+            });
+            els.bulkApplyPrefixBtn.addEventListener('click', () => {
+                const prefix = els.bulkPrefixInput.value.trim() || 'Photo';
+                const sub = els.bulkSubInput.value.trim();
+                state.photos.forEach((p, idx) => {
+                    p.noteTitle = `${prefix} #${idx + 1}`;
+                    if (sub) p.noteSub = sub;
+                });
+                state.showPhotoNames = true;
+                els.photoNameToggle.checked = true;
+                closeBulkModal();
+                renderAll();
+                showToast(`Named all ${state.photos.length} photos as "${prefix} #1..."!`, 'success');
+            });
+            els.bulkApplyListBtn.addEventListener('click', () => {
+                const lines = els.bulkListTextarea.value.split('\n');
+                state.photos.forEach((p, idx) => {
+                    if (lines[idx] !== undefined && lines[idx].trim() !== '') {
+                        p.noteTitle = lines[idx].trim();
+                    }
+                });
+                state.showPhotoNames = true;
+                els.photoNameToggle.checked = true;
+                closeBulkModal();
+                renderAll();
+                showToast('Updated photo names from your list!', 'success');
+            });
+
             // Preview Zoom Controls
             els.zoomOutBtn.addEventListener('click', () => {
                 state.previewZoom = Math.max(0.35, +(state.previewZoom - 0.1).toFixed(2));
@@ -2169,6 +2339,18 @@
             // Crop Modal Controls
             els.closeCropModal.addEventListener('click', closeCropModal);
             els.modalDoneBtn.addEventListener('click', closeCropModal);
+
+            els.modalNameInput.addEventListener('input', (e) => {
+                const photo = state.photos.find(p => p.id === state.editingPhotoId);
+                if (!photo) return;
+                photo.noteTitle = e.target.value;
+            });
+
+            els.modalSubInput.addEventListener('input', (e) => {
+                const photo = state.photos.find(p => p.id === state.editingPhotoId);
+                if (!photo) return;
+                photo.noteSub = e.target.value;
+            });
 
             els.modalWidthInput.addEventListener('input', (e) => {
                 const photo = state.photos.find(p => p.id === state.editingPhotoId);
@@ -2288,8 +2470,17 @@
                 if (e.key === 'Escape') {
                     if (!els.cropModal.classList.contains('hidden')) closeCropModal();
                     if (!els.helpModal.classList.contains('hidden')) closeHelp();
+                    if (!els.bulkNameModal.classList.contains('hidden')) closeBulkModal();
                 }
             });
+        }
+
+        function escapeHtml(str = '') {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
 
         function syncControlsToState() {
