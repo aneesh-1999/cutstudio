@@ -569,7 +569,7 @@
 
         <!-- Mobile Sticky Bottom Action Bar -->
         <div id="mobile-bottom-bar" class="sm:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2 z-20">
-            <button id="mobile-settings-btn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 active:bg-slate-50">
+            <button id="mobile-bottom-settings-btn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 active:bg-slate-50">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                 <span>Settings</span>
             </button>
@@ -781,6 +781,7 @@
             sidebarPanel: document.getElementById('sidebar-panel'),
             sidebarBackdrop: document.getElementById('sidebar-backdrop'),
             mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
+            mobileBottomSettingsBtn: document.getElementById('mobile-bottom-settings-btn'),
             mobileAddBtn: document.getElementById('mobile-add-btn'),
             mobileExportBtn: document.getElementById('mobile-export-btn'),
             closeSidebarBtn: document.getElementById('close-sidebar-btn'),
@@ -1944,10 +1945,12 @@
             els.homeSamplesBtn.addEventListener('click', () => loadSamplePhotos(28));
 
             // Mobile Sidebar Toggle
-            els.mobileSettingsBtn.addEventListener('click', () => {
+            const openDrawer = () => {
                 els.sidebarPanel.classList.remove('-translate-x-full');
                 els.sidebarBackdrop.classList.remove('hidden');
-            });
+            };
+            if (els.mobileSettingsBtn) els.mobileSettingsBtn.addEventListener('click', openDrawer);
+            if (els.mobileBottomSettingsBtn) els.mobileBottomSettingsBtn.addEventListener('click', openDrawer);
 
             const closeDrawer = () => {
                 els.sidebarPanel.classList.add('-translate-x-full');
