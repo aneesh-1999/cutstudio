@@ -150,8 +150,11 @@
                     <i data-lucide="scissors" class="w-5 h-5"></i>
                 </div>
                 <div class="min-w-0">
-                    <h1 class="text-sm sm:text-lg font-bold text-slate-900 leading-tight truncate">A4 Photo Print & Cut Studio</h1>
-                    <p class="text-xs text-slate-500 hidden sm:block">Exact cm/mm physical dimensions on A4 sheets</p>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-sm sm:text-lg font-bold text-slate-900 leading-tight truncate">CutStudio</h1>
+                        <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">by Aneesh</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-500 hidden sm:block">A4 Photo Print & Cut Studio • Exact cm/mm layouts</p>
                 </div>
             </button>
         </div>
@@ -223,32 +226,66 @@
                     </div>
                 </div>
 
-                <!-- Visual A4 Preview Card -->
+                <!-- Real Notebook + A4 Cut-Sheet Preview Card -->
                 <div class="lg:col-span-5">
-                    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/60 p-5 sm:p-6">
-                        <div class="flex items-center justify-between text-xs text-slate-500 mb-3">
+                    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/60 p-4 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between text-xs text-slate-500">
                             <span class="font-bold text-slate-800 flex items-center gap-1.5">
-                                <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-600"></i>
-                                A4 Sheet (21.0 × 29.7 cm)
+                                <i data-lucide="notebook-pen" class="w-4 h-4 text-indigo-600"></i>
+                                Real Notebook Preview
                             </span>
-                            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold">Mixed Sizes Supported</span>
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold">Print → Cut → Paste</span>
                         </div>
-                        <div class="bg-slate-50 rounded-2xl border border-dashed border-slate-300 p-4 grid grid-cols-2 gap-3">
-                            <div class="aspect-[7/6] rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white p-3 flex flex-col justify-between shadow-sm">
-                                <span class="text-[10px] font-bold bg-black/25 px-2 py-0.5 rounded w-fit">#1 • 7.0 × 6.0 cm</span>
-                                <span class="text-xs font-semibold opacity-90">Notebook Photo</span>
+
+                        <!-- Simulated Ruled Notebook Page with Pasted 7x6 cm Photo -->
+                        <div class="relative rounded-2xl border border-amber-200/80 bg-[#fffdf7] p-4 shadow-inner overflow-hidden" style="background-image: repeating-linear-gradient(transparent, transparent 23px, #e2e8f0 23px, #e2e8f0 24px);">
+                            <!-- Red notebook margin line -->
+                            <div class="absolute inset-y-0 left-8 w-px bg-rose-300/70"></div>
+
+                            <div class="pl-6 space-y-2.5">
+                                <div class="flex items-center justify-between text-[11px] font-bold text-slate-700">
+                                    <span>Chapter 4: Plant Cell &amp; Optics Notes</span>
+                                    <span class="text-slate-400 font-medium">Page 12</span>
+                                </div>
+
+                                <div class="grid grid-cols-12 gap-3 items-start pt-1">
+                                    <!-- Pasted 7x6 cm Photo Cutout with Tape -->
+                                    <div class="col-span-7 relative bg-white p-1.5 rounded-lg border border-dashed border-slate-400 shadow-sm">
+                                        <div class="absolute -top-2 left-1/2 -translate-x-1/2 w-10 h-3 bg-amber-200/70 rotate-[-2deg] rounded-xs"></div>
+                                        <div class="aspect-[7/6] rounded-md bg-gradient-to-br from-emerald-600 to-teal-800 p-2.5 flex flex-col justify-between text-white">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-[9px] font-bold bg-black/30 px-1.5 py-0.5 rounded">7.0 × 6.0 cm</span>
+                                                <span class="text-[9px] opacity-80">#1</span>
+                                            </div>
+                                            <!-- Mini SVG Diagram -->
+                                            <svg viewBox="0 0 120 64" class="w-full h-12 my-auto opacity-95">
+                                                <rect x="14" y="6" width="92" height="52" rx="14" fill="rgba(255,255,255,0.14)" stroke="#a7f3d0" stroke-width="2.5"/>
+                                                <circle cx="52" cy="32" r="13" fill="#34d399" fill-opacity="0.55" stroke="#ecfdf5" stroke-width="2"/>
+                                                <ellipse cx="82" cy="24" rx="10" ry="5" fill="#fde68a" fill-opacity="0.75"/>
+                                                <ellipse cx="80" cy="42" rx="8" ry="4" fill="#bae6fd" fill-opacity="0.75"/>
+                                            </svg>
+                                            <div class="text-[9px] font-medium text-emerald-100 truncate">Fig 4.1 — Cell Structure</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Notebook Handwritten-style Summary -->
+                                    <div class="col-span-5 space-y-1.5 text-[10px] text-slate-600 leading-relaxed pt-1">
+                                        <p class="font-semibold text-slate-800">Key Points:</p>
+                                        <p>• Exact 7×6 cm fit inside notebook lines</p>
+                                        <p>• Crisp 300 DPI labels &amp; diagrams</p>
+                                        <p>• Mix 5×4 cm or ID sizes on same A4</p>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="aspect-[7/6] rounded-xl bg-gradient-to-br from-violet-500 to-purple-700 text-white p-3 flex flex-col justify-between shadow-sm">
-                                <span class="text-[10px] font-bold bg-black/25 px-2 py-0.5 rounded w-fit">#2 • 7.0 × 6.0 cm</span>
-                                <span class="text-xs font-semibold opacity-90">Lab Diagram</span>
-                            </div>
-                            <div class="aspect-[5/4] rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white p-3 flex flex-col justify-between shadow-sm">
-                                <span class="text-[10px] font-bold bg-black/25 px-2 py-0.5 rounded w-fit">#3 • 5.0 × 4.0 cm</span>
-                                <span class="text-xs font-semibold opacity-90">Custom Small</span>
-                            </div>
-                            <div class="aspect-[35/45] max-h-28 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white p-3 flex flex-col justify-between shadow-sm">
-                                <span class="text-[10px] font-bold bg-black/25 px-2 py-0.5 rounded w-fit">#4 • 3.5 × 4.5 cm</span>
-                                <span class="text-xs font-semibold opacity-90">ID / Passport</span>
+                        </div>
+
+                        <!-- Mini Mixed-Size A4 Strip -->
+                        <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70 text-[11px]">
+                            <span class="text-slate-600 font-medium">Supports any custom size:</span>
+                            <div class="flex items-center gap-1.5 font-semibold text-indigo-700">
+                                <span class="px-2 py-0.5 bg-white rounded border border-indigo-200">7×6</span>
+                                <span class="px-2 py-0.5 bg-white rounded border border-indigo-200">5×4</span>
+                                <span class="px-2 py-0.5 bg-white rounded border border-indigo-200">3.5×4.5 cm</span>
                             </div>
                         </div>
                     </div>
@@ -286,6 +323,68 @@
                     <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Download crisp multi-page A4 PDFs ready for home printers or print shops at 100% actual size.</p>
                 </div>
             </div>
+
+            <!-- Who Is This Designed For? -->
+            <div class="mt-12 sm:mt-16 bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs">
+                <div class="text-center max-w-2xl mx-auto mb-6">
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Built For Real-World Printing</span>
+                    <h3 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">Who Is CutStudio Designed For?</h3>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1.5">Skip complicated photo editors—get exact ruler-accurate prints in seconds.</p>
+                </div>
+                <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                        <div class="flex items-center gap-2 font-bold text-slate-900 text-sm mb-1.5">
+                            <i data-lucide="graduation-cap" class="w-4 h-4 text-indigo-600"></i>
+                            <span>Students &amp; Notebooks</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">Paste exact 7×6 cm science diagrams, lab charts, and study notes neatly into school or college notebooks.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                        <div class="flex items-center gap-2 font-bold text-slate-900 text-sm mb-1.5">
+                            <i data-lucide="book-open" class="w-4 h-4 text-violet-600"></i>
+                            <span>Teachers &amp; Educators</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">Batch-print flashcards, visual aids, and classroom activity cutouts on minimal A4 sheets.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                        <div class="flex items-center gap-2 font-bold text-slate-900 text-sm mb-1.5">
+                            <i data-lucide="id-card" class="w-4 h-4 text-emerald-600"></i>
+                            <span>Passport &amp; ID Prints</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">Print 3.5×4.5 cm or 5×5 cm visa/ID photos alongside regular prints on one single A4 sheet.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
+                        <div class="flex items-center gap-2 font-bold text-slate-900 text-sm mb-1.5">
+                            <i data-lucide="heart-handshake" class="w-4 h-4 text-rose-500"></i>
+                            <span>Journals &amp; Crafters</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">Create custom-sized mini polaroids, scrapbook stickers, and planner memories at home.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Branding & Developer Footer -->
+            <footer class="mt-12 pt-8 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
+                <div class="flex items-center gap-2 font-medium text-slate-700">
+                    <span>Developed with</span>
+                    <span class="text-rose-500" aria-label="love">❤️</span>
+                    <span>by <strong class="text-slate-900">Aneesh</strong></span>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <a href="https://github.com/aneesh-1999" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-slate-400 hover:text-slate-900 font-semibold transition">
+                        <i data-lucide="github" class="w-3.5 h-3.5"></i>
+                        <span>GitHub</span>
+                    </a>
+                    <a href="https://instagram.com/aneesh" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-pink-400 hover:text-pink-600 font-semibold transition">
+                        <i data-lucide="instagram" class="w-3.5 h-3.5"></i>
+                        <span>Instagram</span>
+                    </a>
+                    <a href="https://aneesh-1999.github.io/cutstudio/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-600 font-semibold transition">
+                        <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                        <span>Website</span>
+                    </a>
+                </div>
+            </footer>
         </div>
     </section>
 
@@ -461,10 +560,15 @@
                     </label>
                 </div>
 
-                <!-- Privacy Footer Note -->
-                <div class="pt-3 border-t border-slate-100 flex items-center gap-2 text-[11px] text-slate-400">
-                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
-                    <span>100% private — photos stay on your device.</span>
+                <!-- Privacy & Branding Footer Note -->
+                <div class="pt-3 border-t border-slate-100 space-y-1.5 text-[11px] text-slate-400">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                        <span>100% private — photos stay on your device.</span>
+                    </div>
+                    <div class="pl-6 text-slate-500">
+                        Developed with <span class="text-rose-500">❤️</span> by <strong class="text-slate-700">Aneesh</strong>
+                    </div>
                 </div>
 
             </div>
