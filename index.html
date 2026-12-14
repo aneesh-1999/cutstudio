@@ -11,10 +11,10 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M20 20a6 6 0 1 0 8.5 8.5L32 32l3.5-3.5A6 6 0 1 0 44 20a6 6 0 0 0-8.5 8.5L32 32l-3.5-3.5A6 6 0 0 0 20 20zm0 24a6 6 0 1 0 8.5-8.5L32 32l3.5 3.5A6 6 0 1 0 44 44' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Inter Font -->
+    <!-- Inter & Caveat Handwriting Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- jsPDF for True-Scale A4 PDF Generation -->
@@ -27,7 +27,14 @@
             color: #0f172a;
         }
 
-        /* Custom subtle scrollbars */
+        .font-handwriting {
+            font-family: 'Caveat', cursive;
+        }
+        .notebook-paper {
+            background-color: #fffdf7;
+            background-image: repeating-linear-gradient(transparent, transparent 31px, #dbeafe 31px, #dbeafe 32px);
+            background-position: 0 12px;
+        }
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -607,8 +614,17 @@
                     </div>
                 </div>
 
-                <!-- Preview Scale Control -->
-                <div class="flex items-center gap-2">
+                <!-- Preview Mode & Scale Control -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                        <button id="mode-sheet-btn" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-xs transition">
+                            A4 Cut Sheet
+                        </button>
+                        <button id="mode-notebook-btn" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition flex items-center gap-1">
+                            <i data-lucide="notebook-pen" class="w-3.5 h-3.5 text-indigo-600"></i>
+                            <span>Notebook Preview</span>
+                        </button>
+                    </div>
                     <button id="add-more-quick-btn" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                         <span>Add Photos</span>
@@ -667,6 +683,60 @@
 
                 <!-- Rendered A4 Sheets Container -->
                 <div id="pages-container" class="hidden flex-col items-center gap-8 pb-12"></div>
+
+                <!-- Real Notebook Preview Container (with User's Photo + Editable Handwriting Paragraph) -->
+                <div id="notebook-preview-container" class="hidden w-full max-w-3xl flex-col gap-4 pb-12">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                        <div class="flex items-center gap-2">
+                            <button id="nb-prev-btn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">← Prev</button>
+                            <span id="nb-photo-counter" class="text-xs font-bold text-slate-800 px-2">Photo #1 of 1</span>
+                            <button id="nb-next-btn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">Next →</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="nb-random-note-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                <span>Random Note</span>
+                            </button>
+                            <button id="nb-back-sheet-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+                                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                                <span>Back to A4 Sheet</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Realistic Ruled Notebook Page -->
+                    <div class="notebook-paper relative rounded-3xl border border-amber-200/90 shadow-lg p-5 sm:p-8 pl-12 sm:pl-16 min-h-[520px]">
+                        <!-- Red Margin Line -->
+                        <div class="absolute inset-y-0 left-9 sm:left-12 w-0.5 bg-rose-300/80 pointer-events-none"></div>
+
+                        <!-- Notebook Header: Editable Photo Name & Size -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-4 border-b border-slate-300/60">
+                            <input id="nb-title-input" type="text" placeholder="Enter photo name / heading..." class="font-handwriting text-2xl sm:text-3xl font-bold text-indigo-950 bg-transparent border-none outline-none focus:ring-0 w-full sm:w-auto flex-1 placeholder:text-slate-400">
+                            <span id="nb-size-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 shrink-0">7.0 × 6.0 cm</span>
+                        </div>
+
+                        <!-- Photo + Handwritten Paragraph Layout -->
+                        <div class="grid sm:grid-cols-12 gap-5 items-start">
+                            <!-- User's Actual Pasted Photo Cutout -->
+                            <div class="sm:col-span-5 flex flex-col items-center">
+                                <div class="relative bg-white p-1.5 rounded-md border border-dashed border-slate-400 shadow-md w-full max-w-[260px]">
+                                    <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 w-14 h-4 bg-amber-200/75 rotate-[-2deg] rounded-xs pointer-events-none"></div>
+                                    <div id="nb-photo-frame" class="relative overflow-hidden bg-slate-100 w-full" style="aspect-ratio: 7 / 6;">
+                                        <img id="nb-photo-img" src="" alt="Notebook cutout preview" class="w-full h-full object-cover pointer-events-none">
+                                    </div>
+                                    <div id="nb-photo-caption" class="font-handwriting text-center text-base font-semibold text-slate-700 pt-1 truncate">Fig 1</div>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-2 text-center">Actual pasted cutout proportion</p>
+                            </div>
+
+                            <!-- Editable Handwritten Paragraph -->
+                            <div class="sm:col-span-7 flex flex-col">
+                                <label for="nb-paragraph-input" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Write Your Actual Paragraph (Handwriting Preview):</label>
+                                <textarea id="nb-paragraph-input" rows="9" placeholder="Type your actual notebook paragraph or study notes here..." class="font-handwriting text-xl sm:text-2xl leading-[32px] text-slate-800 bg-transparent border border-dashed border-transparent hover:border-indigo-300 focus:border-indigo-400 rounded-xl p-2 outline-none resize-y w-full"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
             </div>
         </main>
@@ -818,8 +888,25 @@
             showNumberTags: false,
             previewZoom: 0.85,       // Visual preview zoom scale
             editingPhotoId: null,
-            draggedIndex: null
+            draggedIndex: null,
+            studioMode: 'sheet', // 'sheet' | 'notebook'
+            notebookIndex: 0
         };
+
+        const RANDOM_NOTE_PARAGRAPHS = [
+            "Observation: The specimen shows clear structural boundaries when viewed under medium magnification. Notice how the outer membrane protects the inner core while allowing nutrients to pass through smoothly during active growth.",
+            "Key Formula & Concept: Light travels in straight lines until it hits a boundary between two media. The angle of incidence equals the angle of reflection, and refraction bends the ray toward the normal in a denser medium.",
+            "Important Summary: During this stage, energy is stored and transferred step by step. Always label the main parts neatly below the diagram and highlight key terms so revision before exams is fast and clear.",
+            "Field Note: Collected samples show distinct patterns along the surface. Comparing this printout with our lab readings confirms the exact measurements recorded in the previous class experiment."
+        ];
+
+        function getRandomParagraph(seed = 0) {
+            return RANDOM_NOTE_PARAGRAPHS[seed % RANDOM_NOTE_PARAGRAPHS.length];
+        }
+
+        function cleanTitleFromFilename(name = '') {
+            return name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Study Note';
+        }
 
         // Base pixel scale for screen rendering (1 cm = 32 px at 100% preview zoom)
         const BASE_PX_PER_CM = 32;
@@ -868,6 +955,20 @@
 
             emptyState: document.getElementById('empty-state'),
             pagesContainer: document.getElementById('pages-container'),
+            notebookPreviewContainer: document.getElementById('notebook-preview-container'),
+            modeSheetBtn: document.getElementById('mode-sheet-btn'),
+            modeNotebookBtn: document.getElementById('mode-notebook-btn'),
+            nbPrevBtn: document.getElementById('nb-prev-btn'),
+            nbNextBtn: document.getElementById('nb-next-btn'),
+            nbPhotoCounter: document.getElementById('nb-photo-counter'),
+            nbRandomNoteBtn: document.getElementById('nb-random-note-btn'),
+            nbBackSheetBtn: document.getElementById('nb-back-sheet-btn'),
+            nbTitleInput: document.getElementById('nb-title-input'),
+            nbSizeBadge: document.getElementById('nb-size-badge'),
+            nbPhotoFrame: document.getElementById('nb-photo-frame'),
+            nbPhotoImg: document.getElementById('nb-photo-img'),
+            nbPhotoCaption: document.getElementById('nb-photo-caption'),
+            nbParagraphInput: document.getElementById('nb-paragraph-input'),
             exportPdfBtn: document.getElementById('export-pdf-btn'),
             exportBtnText: document.getElementById('export-btn-text'),
 
@@ -921,7 +1022,7 @@
             lucide.createIcons();
             autoAdjustInitialZoom();
             bindEvents();
-            setActiveView('home');
+            setActiveView('studio');
             renderAll();
         });
 
@@ -1142,7 +1243,9 @@
                                 naturalHeight: img.naturalHeight,
                                 widthCm: state.photoWidthCm,
                                 heightCm: state.photoHeightCm,
-                                customSize: false
+                                customSize: false,
+                                noteTitle: cleanTitleFromFilename(file.name),
+                                noteText: getRandomParagraph(Math.floor(Math.random() * RANDOM_NOTE_PARAGRAPHS.length))
                             });
                         };
                         img.onerror = () => resolve(null);
@@ -1243,7 +1346,9 @@
                     naturalHeight: 600,
                     widthCm: state.photoWidthCm,
                     heightCm: state.photoHeightCm,
-                    customSize: false
+                    customSize: false,
+                    noteTitle: `${label} #${i + 1}`,
+                    noteText: getRandomParagraph(i)
                 });
             }
 
@@ -1288,10 +1393,33 @@
                 els.emptyState.classList.remove('hidden');
                 els.pagesContainer.classList.add('hidden');
                 els.pagesContainer.classList.remove('flex');
+                els.notebookPreviewContainer.classList.add('hidden');
+                els.notebookPreviewContainer.classList.remove('flex');
                 return;
             }
 
             els.emptyState.classList.add('hidden');
+
+            // Switch between A4 Cut Sheet and Real Notebook Preview
+            const isNotebook = state.studioMode === 'notebook';
+            els.modeSheetBtn.className = !isNotebook
+                ? 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-xs transition'
+                : 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition';
+            els.modeNotebookBtn.className = isNotebook
+                ? 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-indigo-700 shadow-xs transition flex items-center gap-1'
+                : 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition flex items-center gap-1';
+
+            if (isNotebook) {
+                els.pagesContainer.classList.add('hidden');
+                els.pagesContainer.classList.remove('flex');
+                els.notebookPreviewContainer.classList.remove('hidden');
+                els.notebookPreviewContainer.classList.add('flex');
+                renderNotebookPreview();
+                return;
+            }
+
+            els.notebookPreviewContainer.classList.add('hidden');
+            els.notebookPreviewContainer.classList.remove('flex');
             els.pagesContainer.classList.remove('hidden');
             els.pagesContainer.classList.add('flex');
 
@@ -1401,6 +1529,9 @@
                                 <button data-action="crop" data-idx="${globalIdx}" title="Resize & Framing" class="w-7 h-7 rounded-lg bg-white/95 hover:bg-white text-slate-800 flex items-center justify-center shadow-xs">
                                     <i data-lucide="crop" class="w-3.5 h-3.5"></i>
                                 </button>
+                                <button data-action="notebook" data-idx="${globalIdx}" title="Preview on Real Notebook" class="w-7 h-7 rounded-lg bg-white/95 hover:bg-white text-indigo-700 flex items-center justify-center shadow-xs">
+                                    <i data-lucide="notebook-pen" class="w-3.5 h-3.5"></i>
+                                </button>
                                 <button data-action="duplicate" data-idx="${globalIdx}" title="Duplicate photo" class="w-7 h-7 rounded-lg bg-white/95 hover:bg-white text-slate-800 flex items-center justify-center shadow-xs">
                                     <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                                 </button>
@@ -1428,6 +1559,31 @@
 
             // Re-initialize Lucide icons inside dynamically rendered slots
             lucide.createIcons();
+        }
+
+        function renderNotebookPreview() {
+            if (!state.photos.length) return;
+            if (state.notebookIndex >= state.photos.length) state.notebookIndex = state.photos.length - 1;
+            if (state.notebookIndex < 0) state.notebookIndex = 0;
+
+            const photo = state.photos[state.notebookIndex];
+            const wCm = (photo.widthCm ?? state.photoWidthCm).toFixed(1);
+            const hCm = (photo.heightCm ?? state.photoHeightCm).toFixed(1);
+
+            els.nbPhotoCounter.textContent = `Photo #${state.notebookIndex + 1} of ${state.photos.length}`;
+            els.nbSizeBadge.textContent = `${wCm} × ${hCm} cm`;
+            els.nbTitleInput.value = photo.noteTitle ?? cleanTitleFromFilename(photo.name);
+            els.nbPhotoCaption.textContent = `Fig ${state.notebookIndex + 1}: ${els.nbTitleInput.value}`;
+            els.nbParagraphInput.value = photo.noteText ?? getRandomParagraph(state.notebookIndex);
+
+            els.nbPhotoFrame.style.aspectRatio = `${wCm} / ${hCm}`;
+            els.nbPhotoImg.src = photo.src;
+            els.nbPhotoImg.style.objectFit = state.fitMode;
+            els.nbPhotoImg.style.objectPosition = `${photo.offsetX}% ${photo.offsetY}%`;
+            const isRotated = (photo.rotation % 180) !== 0;
+            const ratio = Number(wCm) / Number(hCm);
+            const scaleFactor = isRotated ? Math.max(ratio, 1 / ratio) * photo.zoom : photo.zoom;
+            els.nbPhotoImg.style.transform = `rotate(${photo.rotation}deg) scale(${scaleFactor})`;
         }
 
         function addCornerCropMarks(sheet, x, y, w, h) {
@@ -1961,7 +2117,53 @@
                     showToast('Duplicated photo!', 'info');
                 } else if (action === 'crop') {
                     openCropModal(idx);
+                } else if (action === 'notebook') {
+                    state.notebookIndex = idx;
+                    state.studioMode = 'notebook';
+                    renderAll();
                 }
+            });
+
+            // Notebook Preview Mode Controls
+            els.modeSheetBtn.addEventListener('click', () => {
+                state.studioMode = 'sheet';
+                renderAll();
+            });
+            els.modeNotebookBtn.addEventListener('click', () => {
+                state.studioMode = 'notebook';
+                renderAll();
+            });
+            els.nbBackSheetBtn.addEventListener('click', () => {
+                state.studioMode = 'sheet';
+                renderAll();
+            });
+            els.nbPrevBtn.addEventListener('click', () => {
+                if (!state.photos.length) return;
+                state.notebookIndex = (state.notebookIndex - 1 + state.photos.length) % state.photos.length;
+                renderNotebookPreview();
+            });
+            els.nbNextBtn.addEventListener('click', () => {
+                if (!state.photos.length) return;
+                state.notebookIndex = (state.notebookIndex + 1) % state.photos.length;
+                renderNotebookPreview();
+            });
+            els.nbRandomNoteBtn.addEventListener('click', () => {
+                const photo = state.photos[state.notebookIndex];
+                if (!photo) return;
+                const nextText = getRandomParagraph(Math.floor(Math.random() * RANDOM_NOTE_PARAGRAPHS.length));
+                photo.noteText = nextText;
+                els.nbParagraphInput.value = nextText;
+            });
+            els.nbTitleInput.addEventListener('input', (e) => {
+                const photo = state.photos[state.notebookIndex];
+                if (!photo) return;
+                photo.noteTitle = e.target.value;
+                els.nbPhotoCaption.textContent = `Fig ${state.notebookIndex + 1}: ${e.target.value || 'Untitled'}`;
+            });
+            els.nbParagraphInput.addEventListener('input', (e) => {
+                const photo = state.photos[state.notebookIndex];
+                if (!photo) return;
+                photo.noteText = e.target.value;
             });
 
             // Crop Modal Controls
