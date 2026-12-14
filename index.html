@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>A4 Photo Print & Cut Studio — Exact cm Layout to PDF</title>
+    <meta name="description" content="Arrange photos at exact physical centimeter dimensions (including mixed custom sizes) onto A4 sheets with cutting guides and 300 DPI PDF export.">
+    <meta property="og:title" content="A4 Photo Print & Cut Studio">
+    <meta property="og:description" content="Exact cm/mm photo layout on A4 sheets with per-photo custom sizes, cutting guides, and 300 DPI PDF export.">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M20 20a6 6 0 1 0 8.5 8.5L32 32l3.5-3.5A6 6 0 1 0 44 20a6 6 0 0 0-8.5 8.5L32 32l-3.5-3.5A6 6 0 0 0 20 20zm0 24a6 6 0 1 0 8.5-8.5L32 32l3.5 3.5A6 6 0 1 0 44 44' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Inter Font -->
@@ -86,7 +91,7 @@
                 margin: 0 !important;
                 padding: 0 !important;
             }
-            #app-header, #sidebar-panel, #workspace-toolbar, .page-badge, .slot-controls, #toast-container, #crop-modal {
+            #app-header, #sidebar-panel, #workspace-toolbar, .page-badge, .slot-controls, #toast-container, #crop-modal, #help-modal {
                 display: none !important;
             }
             #main-layout {
@@ -149,6 +154,12 @@
             <button onclick="window.print()" title="Print via browser dialog (ensure 100% scale)" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>Browser Print</span>
+            </button>
+
+            <!-- How to Use / Print Guide -->
+            <button id="help-btn" title="Print & Custom Size Guide" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+                <i data-lucide="circle-help" class="w-4 h-4 text-indigo-600"></i>
+                <span class="hidden md:inline">Guide</span>
             </button>
 
             <!-- Primary PDF Export -->
@@ -331,6 +342,12 @@
                     </label>
                 </div>
 
+                <!-- Privacy Footer Note -->
+                <div class="pt-3 border-t border-slate-100 flex items-center gap-2 text-[11px] text-slate-400">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                    <span>100% private — photos stay on your device.</span>
+                </div>
+
             </div>
         </aside>
 
@@ -393,9 +410,9 @@
                     <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4">
                         <i data-lucide="layout-grid" class="w-8 h-8"></i>
                     </div>
-                    <h2 class="text-xl font-bold text-slate-900">Ready for Your 7.0 cm × 6.0 cm Photos</h2>
+                    <h2 class="text-xl font-bold text-slate-900">Ready for Exact-Size A4 Photos</h2>
                     <p class="text-sm text-slate-600 mt-2 leading-relaxed">
-                        Upload your 26–30 notebook photos. We automatically arrange them onto exact <strong class="text-slate-800">A4 pages (21.0 × 29.7 cm)</strong> at true physical <strong class="text-slate-800">7 cm × 6 cm</strong> dimensions with cutting guides so you can print and cut with zero guesswork.
+                        Upload your photos and arrange them onto exact <strong class="text-slate-800">A4 pages (21.0 × 29.7 cm)</strong> at <strong class="text-slate-800">7 × 6 cm</strong> or any <strong class="text-slate-800">custom per-photo size</strong> with precision cutting guides.
                     </p>
 
                     <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -506,6 +523,42 @@
         </div>
     </div>
 
+    <!-- How to Use / Print Guide Modal -->
+    <div id="help-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="ruler" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-base">Quick Print & Custom Size Guide</h3>
+                </div>
+                <button id="close-help-modal" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <div class="font-bold text-slate-800 mb-1">1. Mix Different Photo Sizes on One A4 Sheet</div>
+                    <p class="text-xs">Upload your photos, then hover any photo and click its <strong class="text-slate-800">Crop / Size</strong> button (or its size badge) to set a custom width & height in cm—for example, one photo at 7×6 cm and another at 5×4 cm.</p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                    <div class="font-bold text-slate-800 mb-1">2. Reorder, Rotate & Frame</div>
+                    <p class="text-xs">Drag any photo slot onto another to reorder. Use the hover controls to rotate 90°, zoom/pan framing, duplicate, or remove.</p>
+                </div>
+                <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/70">
+                    <div class="font-bold text-indigo-950 mb-1">3. Important: Print at 100% Actual Size</div>
+                    <p class="text-xs text-indigo-900">When printing the downloaded 300 DPI PDF, select <strong>Actual Size / Scale: 100%</strong> in your PDF viewer or printer dialog (turn off "Fit to Page") so the cut dimensions stay exact in centimeters.</p>
+                </div>
+            </div>
+
+            <div class="mt-5 flex justify-end">
+                <button id="help-done-btn" class="px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700">Got it</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Custom Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -588,6 +641,10 @@
             // Crop Modal
             cropModal: document.getElementById('crop-modal'),
             closeCropModal: document.getElementById('close-crop-modal'),
+            helpModal: document.getElementById('help-modal'),
+            helpBtn: document.getElementById('help-btn'),
+            closeHelpModal: document.getElementById('close-help-modal'),
+            helpDoneBtn: document.getElementById('help-done-btn'),
             modalDimLabel: document.getElementById('modal-dim-label'),
             modalPreviewFrame: document.getElementById('modal-preview-frame'),
             modalPreviewImg: document.getElementById('modal-preview-img'),
@@ -1710,6 +1767,32 @@
             };
             els.closeSidebarBtn.addEventListener('click', closeDrawer);
             els.sidebarBackdrop.addEventListener('click', closeDrawer);
+
+            // Help Modal
+            const openHelp = () => {
+                els.helpModal.classList.remove('hidden');
+                els.helpModal.classList.add('flex');
+            };
+            const closeHelp = () => {
+                els.helpModal.classList.add('hidden');
+                els.helpModal.classList.remove('flex');
+            };
+            els.helpBtn.addEventListener('click', openHelp);
+            els.closeHelpModal.addEventListener('click', closeHelp);
+            els.helpDoneBtn.addEventListener('click', closeHelp);
+            els.helpModal.addEventListener('click', (e) => {
+                if (e.target === els.helpModal) closeHelp();
+            });
+            els.cropModal.addEventListener('click', (e) => {
+                if (e.target === els.cropModal) closeCropModal();
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (!els.cropModal.classList.contains('hidden')) closeCropModal();
+                    if (!els.helpModal.classList.contains('hidden')) closeHelp();
+                }
+            });
         }
 
         function syncControlsToState() {
