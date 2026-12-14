@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A4 Photo Print & Cut Studio — Exact cm Layout to PDF</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- jsPDF for True-Scale A4 PDF Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Exact A4 Paper Aspect Ratio & Realistic Shadow */
+        .a4-sheet {
+            background: #ffffff;
+            box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+            position: relative;
+            transition: transform 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        /* Cut Guide Overlay Styling */
+        .cut-border {
+            outline: 1px dashed #94a3b8;
+            outline-offset: -1px;
+        }
+
+        /* Photo Slot Hover & Drag Effects */
+        .photo-slot {
+            position: relative;
+            overflow: hidden;
+            background-color: #f8fafc;
+            transition: box-shadow 0.15s ease, transform 0.15s ease;
+        }
+        .photo-slot.drag-over {
+            outline: 2px solid #2563eb;
+            outline-offset: -2px;
+            background-color: #eff6ff;
+        }
+        .photo-slot:hover .slot-controls {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .slot-controls {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease;
+        }
+
+        /* Print Media Styles for Direct Browser Printing */
+        @media print {
+            @page {
+                size: A4;
+                margin: 0;
+            }
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #app-header, #sidebar-panel, #workspace-toolbar, .page-badge, .slot-controls, #toast-container, #crop-modal {
+                display: none !important;
+            }
+            #main-layout {
+                display: block !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            #workspace-scroll {
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                background: white !important;
+            }
+            #pages-container {
+                gap: 0 !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+            .a4-wrapper {
+                margin: 0 !important;
+                padding: 0 !important;
+                page-break-after: always;
+                break-after: page;
+            }
+            .a4-wrapper:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+            .a4-sheet {
+                box-shadow: none !important;
+                margin: 0 !important;
+                width: var(--print-w) !important;
+                height: var(--print-h) !important;
+            }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- Top Navigation Bar -->
+    <header id="app-header" class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                <i data-lucide="scissors" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">A4 Photo Print & Cut Studio</h1>
+                <p class="text-xs text-slate-500 hidden sm:block">Exact physical dimensions on A4 sheets for notebook pasting & cutting</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Mobile Settings Toggle -->
+            <button id="mobile-settings-btn" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                <span>Settings</span>
+            </button>
+
+            <!-- Print Directly -->
+            <button onclick="window.print()" title="Print via browser dialog (ensure 100% scale)" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Browser Print</span>
+            </button>
+
+            <!-- Primary PDF Export -->
+            <button id="export-pdf-btn" class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99] shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+                <span id="export-btn-text">Download A4 PDF</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <div id="main-layout" class="flex-1 flex overflow-hidden relative">
+
+        <!-- Left Configuration Sidebar -->
+        <aside id="sidebar-panel" class="w-80 sm:w-88 bg-white border-r border-slate-200 flex flex-col shrink-0 z-30 fixed inset-y-0 left-0 transform -translate-x-full lg:relative lg:translate-x-0 transition-transform duration-200 ease-in-out overflow-y-auto">
+            <!-- Mobile Drawer Header -->
+            <div class="lg:hidden flex items-center justify-between p-4 border-b border-slate-200">
+                <span class="font-bold text-slate-800">Layout Settings</span>
+                <button id="close-sidebar-btn" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-6">
+
+                <!-- 1. Upload Photos Box -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-500">1. Add Photos</label>
+                        <button id="clear-all-btn" class="text-xs font-medium text-rose-600 hover:text-rose-700 hidden">Clear All</button>
+                    </div>
+
+                    <label id="dropzone" for="file-input" class="flex flex-col items-center justify-center border-2 border-dashed border-indigo-200 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50/80 rounded-2xl p-4 cursor-pointer transition text-center">
+                        <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mb-2">
+                            <i data-lucide="image-plus" class="w-5 h-5"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-800">Select or Drop Photos</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Upload 26–30+ JPG, PNG, WebP at once</p>
+                        <input id="file-input" type="file" multiple accept="image/*" class="hidden">
+                    </label>
+
+                    <div class="mt-2 flex items-center justify-between gap-2">
+                        <button id="load-samples-btn" class="w-full py-2 px-3 text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+                            <span>Load 28 Sample Photos (Test Grid)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Exact Photo Dimensions -->
+                <div class="pt-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-500">2. Photo Size (cm)</label>
+                        <button id="reset-size-btn" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Reset 7 × 6 cm</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Width / Length (cm)</label>
+                            <div class="relative">
+                                <input id="photo-width-cm" type="number" step="0.1" min="1" max="28" value="7.0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <span class="absolute right-3 top-2.5 text-xs text-slate-400">cm</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Height (cm)</label>
+                            <div class="relative">
+                                <input id="photo-height-cm" type="number" step="0.1" min="1" max="28" value="6.0" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <span class="absolute right-3 top-2.5 text-xs text-slate-400">cm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Smart Presets & Custom Size Helpers -->
+                    <div class="mt-2.5 bg-slate-50 rounded-xl p-2.5 border border-slate-200/70 space-y-2">
+                        <div class="flex items-center justify-between text-xs text-slate-600">
+                            <span>Quick Fit Presets:</span>
+                            <span id="grid-capacity-badge" class="font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-md">8 / page</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button id="preset-easy-cut" class="text-left p-2 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-50 transition">
+                                <div class="text-xs font-bold text-slate-800">8 per A4 (2×4)</div>
+                                <div class="text-[11px] text-slate-500">Safe 5mm margin + 2mm gap</div>
+                            </button>
+                            <button id="preset-max-fit" class="text-left p-2 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 transition">
+                                <div class="text-xs font-bold text-slate-800">12 per A4 (3×4)</div>
+                                <div class="text-[11px] text-slate-500">0mm gap (3×7cm = 21cm!)</div>
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap gap-1 pt-1 border-t border-slate-200/60">
+                            <button type="button" data-quick-size="7,6" class="px-2 py-1 text-[11px] font-semibold rounded-md bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-700 transition">7×6 cm</button>
+                            <button type="button" data-quick-size="5,4" class="px-2 py-1 text-[11px] font-semibold rounded-md bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-700 transition">5×4 cm</button>
+                            <button type="button" data-quick-size="3.5,4.5" class="px-2 py-1 text-[11px] font-semibold rounded-md bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-700 transition">3.5×4.5 cm</button>
+                            <button type="button" data-quick-size="10,7.5" class="px-2 py-1 text-[11px] font-semibold rounded-md bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-700 transition">10×7.5 cm</button>
+                            <button type="button" id="swap-size-btn" title="Swap Width & Height" class="px-2 py-1 text-[11px] font-semibold rounded-md bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-700 transition ml-auto">W ↔ H</button>
+                        </div>
+                        <button id="apply-size-all-btn" type="button" class="w-full py-1.5 px-2.5 text-[11px] font-semibold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 transition hidden">
+                            Apply This Size to All Photos
+                        </button>
+                        <p class="text-[11px] text-slate-500 leading-snug">
+                            Tip: Click any photo's <strong class="text-slate-700">Crop / Size</strong> button to give it its own custom size (e.g. 7×6 cm + 5×4 cm on the same sheet).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 3. A4 Orientation & Spacing -->
+                <div class="pt-4 border-t border-slate-100 space-y-3.5">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">3. A4 Paper & Cutting Spacing</label>
+
+                    <!-- Orientation Toggle -->
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                        <button id="orient-portrait" class="py-1.5 px-3 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5">
+                            <span class="w-2.5 h-3.5 border border-current rounded-[2px] inline-block"></span>
+                            Portrait (21×29.7)
+                        </button>
+                        <button id="orient-landscape" class="py-1.5 px-3 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+                            <span class="w-3.5 h-2.5 border border-current rounded-[2px] inline-block"></span>
+                            Landscape
+                        </button>
+                    </div>
+
+                    <!-- Cutting Gap Slider -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-700">Gap Between Photos</span>
+                            <span id="gap-value-label" class="font-bold text-indigo-600">2 mm (0.2 cm)</span>
+                        </div>
+                        <input id="gap-slider" type="range" min="0" max="8" step="0.5" value="2" class="w-full accent-indigo-600 cursor-pointer">
+                    </div>
+
+                    <!-- Page Margin Slider -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-700">Outer A4 Page Margin</span>
+                            <span id="margin-value-label" class="font-bold text-indigo-600">5 mm (0.5 cm)</span>
+                        </div>
+                        <input id="margin-slider" type="range" min="0" max="15" step="1" value="5" class="w-full accent-indigo-600 cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- 4. Photo Fit & Cutting Guides -->
+                <div class="pt-4 border-t border-slate-100 space-y-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">4. Image Fit & Cut Guides</label>
+
+                    <!-- Fit Mode -->
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                        <button id="fit-cover" class="py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">
+                            Fill Slot (Crop)
+                        </button>
+                        <button id="fit-contain" class="py-1.5 px-2.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+                            Fit Whole Photo
+                        </button>
+                    </div>
+
+                    <!-- Cut Lines Toggle -->
+                    <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-semibold text-slate-800">Show Cutting Lines</div>
+                            <div class="text-[11px] text-slate-500">Dashed outline around each photo slot</div>
+                        </div>
+                        <input id="cut-lines-toggle" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded cursor-pointer">
+                    </label>
+
+                    <!-- Corner Crop Marks Toggle -->
+                    <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-semibold text-slate-800">Corner Trim Marks</div>
+                            <div class="text-[11px] text-slate-500">Precision ticks for ruler/cutter</div>
+                        </div>
+                        <input id="crop-marks-toggle" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded cursor-pointer">
+                    </label>
+
+                    <!-- Slot Index Label Toggle -->
+                    <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-semibold text-slate-800">Tiny Number Tag (#1, #2...)</div>
+                            <div class="text-[11px] text-slate-500">Helps keep notebook order after cutting</div>
+                        </div>
+                        <input id="number-tag-toggle" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer">
+                    </label>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- Backdrop for Mobile Sidebar -->
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/40 z-20 hidden lg:hidden"></div>
+
+        <!-- Right Scrollable A4 Preview Workspace -->
+        <main class="flex-1 flex flex-col min-w-0 bg-slate-100/90">
+
+            <!-- Summary Stats & Zoom Bar -->
+            <div id="workspace-toolbar" class="bg-white/90 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 sm:gap-4 text-xs">
+                    <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg">
+                        <i data-lucide="images" class="w-3.5 h-3.5 text-indigo-600"></i>
+                        <span class="text-slate-600">Photos:</span>
+                        <strong id="stat-total-photos" class="text-slate-900">0</strong>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-lg">
+                        <i data-lucide="grid" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span class="text-slate-600">Grid:</span>
+                        <strong id="stat-grid-layout" class="text-slate-900">2 × 4 (8 / A4)</strong>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 bg-indigo-50 text-indigo-900 px-2.5 py-1 rounded-lg border border-indigo-100">
+                        <i data-lucide="file-stack" class="w-3.5 h-3.5 text-indigo-600"></i>
+                        <span>A4 Sheets Needed:</span>
+                        <strong id="stat-total-pages" class="text-indigo-700">0</strong>
+                    </div>
+
+                    <div class="hidden md:flex items-center gap-1.5 text-slate-500">
+                        <span>Each Photo:</span>
+                        <strong id="stat-exact-size" class="text-slate-800">7.0 cm × 6.0 cm</strong>
+                    </div>
+                </div>
+
+                <!-- Preview Scale Control -->
+                <div class="flex items-center gap-2">
+                    <button id="add-more-quick-btn" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Add Photos</span>
+                    </button>
+                    <div class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                        <button id="zoom-out-btn" class="p-1 text-slate-600 hover:text-slate-900 rounded" title="Zoom Out">
+                            <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <span id="zoom-label" class="px-2 text-xs font-semibold text-slate-700 min-w-[46px] text-center">85%</span>
+                        <button id="zoom-in-btn" class="p-1 text-slate-600 hover:text-slate-900 rounded" title="Zoom In">
+                            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Canvas Area -->
+            <div id="workspace-scroll" class="flex-1 overflow-auto p-4 sm:p-8 flex flex-col items-center">
+
+                <!-- Empty State Onboarding Card -->
+                <div id="empty-state" class="max-w-lg w-full my-auto bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center shadow-sm">
+                    <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="layout-grid" class="w-8 h-8"></i>
+                    </div>
+                    <h2 class="text-xl font-bold text-slate-900">Ready for Your 7.0 cm × 6.0 cm Photos</h2>
+                    <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                        Upload your 26–30 notebook photos. We automatically arrange them onto exact <strong class="text-slate-800">A4 pages (21.0 × 29.7 cm)</strong> at true physical <strong class="text-slate-800">7 cm × 6 cm</strong> dimensions with cutting guides so you can print and cut with zero guesswork.
+                    </p>
+
+                    <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <button onclick="document.getElementById('file-input').click()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Upload Your Photos</span>
+                        </button>
+                        <button id="empty-load-samples-btn" class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                            <span>Try with 28 Sample Photos</span>
+                        </button>
+                    </div>
+
+                    <div class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-3 gap-2 text-xs text-slate-500">
+                        <div>
+                            <div class="font-bold text-slate-800">7.0 × 6.0 cm</div>
+                            <div>Exact physical size</div>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-800">8 or 12 / A4</div>
+                            <div>28 photos = 3–4 sheets</div>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-800">300 DPI PDF</div>
+                            <div>Print at 100% scale</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rendered A4 Sheets Container -->
+                <div id="pages-container" class="hidden flex-col items-center gap-8 pb-12"></div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Photo Crop / Focus Adjustment Modal -->
+    <div id="crop-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="font-bold text-slate-900 text-base">Adjust Photo Size & Framing</h3>
+                <button id="close-crop-modal" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="mt-4">
+                <div class="text-xs text-slate-500 mb-2 text-center">Preview inside exact <span id="modal-dim-label" class="font-semibold text-slate-700">7.0 × 6.0 cm</span> slot</div>
+                <div class="flex justify-center bg-slate-100 p-4 rounded-xl border border-slate-200">
+                    <div id="modal-preview-frame" class="relative overflow-hidden bg-white border-2 border-dashed border-indigo-400 shadow-sm" style="width: 245px; height: 210px;">
+                        <img id="modal-preview-img" src="" alt="Adjust framing" class="w-full h-full object-cover transition-transform duration-150">
+                    </div>
+                </div>
+
+                <!-- Per-Photo Custom Size Controls -->
+                <div class="mt-3 p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-indigo-900">This Photo's Custom Size (cm)</span>
+                        <button id="modal-use-default-size-btn" type="button" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">Use Global Default</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="relative">
+                            <input id="modal-width-cm" type="number" step="0.1" min="1" max="29" value="7.0" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <span class="absolute right-2.5 top-1.5 text-[11px] text-slate-400">W cm</span>
+                        </div>
+                        <div class="relative">
+                            <input id="modal-height-cm" type="number" step="0.1" min="1" max="29" value="6.0" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <span class="absolute right-2.5 top-1.5 text-[11px] text-slate-400">H cm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 space-y-3">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-700">Zoom</span>
+                            <span id="modal-zoom-val" class="font-semibold text-indigo-600">100%</span>
+                        </div>
+                        <input id="modal-zoom-slider" type="range" min="100" max="250" step="5" value="100" class="w-full accent-indigo-600">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-700">Horizontal Focus (Left / Right)</span>
+                            <span id="modal-x-val" class="font-semibold text-slate-600">50%</span>
+                        </div>
+                        <input id="modal-x-slider" type="range" min="0" max="100" step="1" value="50" class="w-full accent-indigo-600">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-700">Vertical Focus (Top / Bottom)</span>
+                            <span id="modal-y-val" class="font-semibold text-slate-600">50%</span>
+                        </div>
+                        <input id="modal-y-slider" type="range" min="0" max="100" step="1" value="50" class="w-full accent-indigo-600">
+                    </div>
+                </div>
+
+                <div class="mt-5 flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                    <button id="modal-rotate-btn" class="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5">
+                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                        <span>Rotate 90°</span>
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="modal-reset-btn" class="px-3 py-2 text-xs font-semibold rounded-xl text-slate-600 hover:bg-slate-100">Reset</button>
+                        <button id="modal-done-btn" class="px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700">Apply</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // =========================================================================
+        // APPLICATION STATE
+        // =========================================================================
+        const state = {
+            photos: [], // { id, src, name, rotation, zoom, offsetX, offsetY, width, height }
+            photoWidthCm: 7.0,
+            photoHeightCm: 6.0,
+            orientation: 'portrait', // 'portrait' (21.0 x 29.7 cm) | 'landscape' (29.7 x 21.0 cm)
+            gapMm: 2.0,              // Gap between photos in mm
+            marginMm: 5.0,           // Outer A4 margin in mm
+            fitMode: 'cover',        // 'cover' | 'contain'
+            showCutLines: true,
+            showCropMarks: true,
+            showNumberTags: false,
+            previewZoom: 0.85,       // Visual preview zoom scale
+            editingPhotoId: null,
+            draggedIndex: null
+        };
+
+        // Base pixel scale for screen rendering (1 cm = 32 px at 100% preview zoom)
+        const BASE_PX_PER_CM = 32;
+
+        // =========================================================================
+        // DOM REFERENCES
+        // =========================================================================
+        const els = {
+            fileInput: document.getElementById('file-input'),
+            dropzone: document.getElementById('dropzone'),
+            loadSamplesBtn: document.getElementById('load-samples-btn'),
+            emptyLoadSamplesBtn: document.getElementById('empty-load-samples-btn'),
+            clearAllBtn: document.getElementById('clear-all-btn'),
+            addMoreQuickBtn: document.getElementById('add-more-quick-btn'),
+
+            photoWidthInput: document.getElementById('photo-width-cm'),
+            photoHeightInput: document.getElementById('photo-height-cm'),
+            resetSizeBtn: document.getElementById('reset-size-btn'),
+            swapSizeBtn: document.getElementById('swap-size-btn'),
+            applySizeAllBtn: document.getElementById('apply-size-all-btn'),
+            presetEasyCut: document.getElementById('preset-easy-cut'),
+            presetMaxFit: document.getElementById('preset-max-fit'),
+            gridCapacityBadge: document.getElementById('grid-capacity-badge'),
+
+            orientPortrait: document.getElementById('orient-portrait'),
+            orientLandscape: document.getElementById('orient-landscape'),
+            gapSlider: document.getElementById('gap-slider'),
+            gapValueLabel: document.getElementById('gap-value-label'),
+            marginSlider: document.getElementById('margin-slider'),
+            marginValueLabel: document.getElementById('margin-value-label'),
+
+            fitCover: document.getElementById('fit-cover'),
+            fitContain: document.getElementById('fit-contain'),
+            cutLinesToggle: document.getElementById('cut-lines-toggle'),
+            cropMarksToggle: document.getElementById('crop-marks-toggle'),
+            numberTagToggle: document.getElementById('number-tag-toggle'),
+
+            statTotalPhotos: document.getElementById('stat-total-photos'),
+            statGridLayout: document.getElementById('stat-grid-layout'),
+            statTotalPages: document.getElementById('stat-total-pages'),
+            statExactSize: document.getElementById('stat-exact-size'),
+
+            zoomOutBtn: document.getElementById('zoom-out-btn'),
+            zoomInBtn: document.getElementById('zoom-in-btn'),
+            zoomLabel: document.getElementById('zoom-label'),
+
+            emptyState: document.getElementById('empty-state'),
+            pagesContainer: document.getElementById('pages-container'),
+            exportPdfBtn: document.getElementById('export-pdf-btn'),
+            exportBtnText: document.getElementById('export-btn-text'),
+
+            // Mobile sidebar
+            sidebarPanel: document.getElementById('sidebar-panel'),
+            sidebarBackdrop: document.getElementById('sidebar-backdrop'),
+            mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
+            closeSidebarBtn: document.getElementById('close-sidebar-btn'),
+
+            // Crop Modal
+            cropModal: document.getElementById('crop-modal'),
+            closeCropModal: document.getElementById('close-crop-modal'),
+            modalDimLabel: document.getElementById('modal-dim-label'),
+            modalPreviewFrame: document.getElementById('modal-preview-frame'),
+            modalPreviewImg: document.getElementById('modal-preview-img'),
+            modalWidthInput: document.getElementById('modal-width-cm'),
+            modalHeightInput: document.getElementById('modal-height-cm'),
+            modalUseDefaultSizeBtn: document.getElementById('modal-use-default-size-btn'),
+            modalZoomSlider: document.getElementById('modal-zoom-slider'),
+            modalZoomVal: document.getElementById('modal-zoom-val'),
+            modalXSlider: document.getElementById('modal-x-slider'),
+            modalXVal: document.getElementById('modal-x-val'),
+            modalYSlider: document.getElementById('modal-y-slider'),
+            modalYVal: document.getElementById('modal-y-val'),
+            modalRotateBtn: document.getElementById('modal-rotate-btn'),
+            modalResetBtn: document.getElementById('modal-reset-btn'),
+            modalDoneBtn: document.getElementById('modal-done-btn'),
+        };
+
+        // =========================================================================
+        // INITIALIZATION
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            autoAdjustInitialZoom();
+            bindEvents();
+            renderAll();
+        });
+
+        function autoAdjustInitialZoom() {
+            const w = window.innerWidth;
+            if (w < 480) state.previewZoom = 0.48;
+            else if (w < 768) state.previewZoom = 0.65;
+            else if (w < 1200) state.previewZoom = 0.78;
+            else state.previewZoom = 0.88;
+        }
+
+        // =========================================================================
+        // GRID GEOMETRY CALCULATOR (EXACT MILLIMETERS)
+        // =========================================================================
+        function calculateLayoutMetrics() {
+            const pageW_mm = state.orientation === 'portrait' ? 210.0 : 297.0;
+            const pageH_mm = state.orientation === 'portrait' ? 297.0 : 210.0;
+
+            const photoW_mm = Math.max(10, state.photoWidthCm * 10);
+            const photoH_mm = Math.max(10, state.photoHeightCm * 10);
+            const margin_mm = state.marginMm;
+            const gap_mm = state.gapMm;
+
+            const usableW_mm = Math.max(0, pageW_mm - 2 * margin_mm);
+            const usableH_mm = Math.max(0, pageH_mm - 2 * margin_mm);
+
+            // Calculate how many columns and rows fit cleanly within usable area (with tiny floating-point tolerance 0.05mm)
+            let cols = Math.floor((usableW_mm + gap_mm + 0.05) / (photoW_mm + gap_mm));
+            let rows = Math.floor((usableH_mm + gap_mm + 0.05) / (photoH_mm + gap_mm));
+
+            cols = Math.max(1, cols);
+            rows = Math.max(1, rows);
+
+            const perPage = cols * rows;
+
+            // Center the entire grid symmetrically on the A4 sheet
+            const totalGridW_mm = cols * photoW_mm + (cols - 1) * gap_mm;
+            const totalGridH_mm = rows * photoH_mm + (rows - 1) * gap_mm;
+
+            const startX_mm = Math.max(0, (pageW_mm - totalGridW_mm) / 2);
+            const startY_mm = Math.max(0, (pageH_mm - totalGridH_mm) / 2);
+
+            return {
+                pageW_mm,
+                pageH_mm,
+                photoW_mm,
+                photoH_mm,
+                gap_mm,
+                margin_mm,
+                cols,
+                rows,
+                perPage,
+                totalGridW_mm,
+                totalGridH_mm,
+                startX_mm,
+                startY_mm
+            };
+        }
+
+        function hasMixedPhotoSizes() {
+            if (state.photos.length <= 1) {
+                if (state.photos.length === 1) {
+                    const p = state.photos[0];
+                    return Math.abs((p.widthCm ?? state.photoWidthCm) - state.photoWidthCm) > 0.01 ||
+                           Math.abs((p.heightCm ?? state.photoHeightCm) - state.photoHeightCm) > 0.01;
+                }
+                return false;
+            }
+            const firstW = state.photos[0].widthCm ?? state.photoWidthCm;
+            const firstH = state.photos[0].heightCm ?? state.photoHeightCm;
+            return state.photos.some(p =>
+                Math.abs((p.widthCm ?? state.photoWidthCm) - firstW) > 0.01 ||
+                Math.abs((p.heightCm ?? state.photoHeightCm) - firstH) > 0.01
+            );
+        }
+
+        function buildPagedPlacements() {
+            const metrics = calculateLayoutMetrics();
+            const totalPhotos = state.photos.length;
+            if (totalPhotos === 0) {
+                return { metrics, pages: [], isMixed: false };
+            }
+
+            const isMixed = hasMixedPhotoSizes();
+
+            // Uniform-size fast path (preserves exact centered grid + empty slot placeholders)
+            if (!isMixed) {
+                const refW_mm = Math.max(10, (state.photos[0].widthCm ?? state.photoWidthCm) * 10);
+                const refH_mm = Math.max(10, (state.photos[0].heightCm ?? state.photoHeightCm) * 10);
+                const usableW_mm = Math.max(0, metrics.pageW_mm - 2 * metrics.margin_mm);
+                const usableH_mm = Math.max(0, metrics.pageH_mm - 2 * metrics.margin_mm);
+                const cols = Math.max(1, Math.floor((usableW_mm + metrics.gap_mm + 0.05) / (refW_mm + metrics.gap_mm)));
+                const rows = Math.max(1, Math.floor((usableH_mm + metrics.gap_mm + 0.05) / (refH_mm + metrics.gap_mm)));
+                const perPage = cols * rows;
+                const totalPages = Math.ceil(totalPhotos / perPage);
+
+                const totalGridW_mm = cols * refW_mm + (cols - 1) * metrics.gap_mm;
+                const totalGridH_mm = rows * refH_mm + (rows - 1) * metrics.gap_mm;
+                const startX_mm = Math.max(0, (metrics.pageW_mm - totalGridW_mm) / 2);
+                const startY_mm = Math.max(0, (metrics.pageH_mm - totalGridH_mm) / 2);
+
+                const pages = [];
+                for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+                    const slots = [];
+                    for (let r = 0; r < rows; r++) {
+                        for (let c = 0; c < cols; c++) {
+                            const globalIdx = pageIdx * perPage + (r * cols + c);
+                            slots.push({
+                                photo: state.photos[globalIdx] || null,
+                                globalIdx,
+                                x_mm: startX_mm + c * (refW_mm + metrics.gap_mm),
+                                y_mm: startY_mm + r * (refH_mm + metrics.gap_mm),
+                                w_mm: refW_mm,
+                                h_mm: refH_mm
+                            });
+                        }
+                    }
+                    pages.push(slots);
+                }
+
+                return {
+                    metrics: { ...metrics, photoW_mm: refW_mm, photoH_mm: refH_mm, cols, rows, perPage },
+                    pages,
+                    isMixed: false
+                };
+            }
+
+            // Mixed-size 2D shelf packing onto A4 pages
+            const pages = [[]];
+            let curPage = pages[0];
+            let curX = metrics.margin_mm;
+            let curY = metrics.margin_mm;
+            let rowH = 0;
+            const maxX = metrics.pageW_mm - metrics.margin_mm + 0.05;
+            const maxY = metrics.pageH_mm - metrics.margin_mm + 0.05;
+
+            state.photos.forEach((photo, globalIdx) => {
+                const w_mm = Math.max(10, Math.min(metrics.pageW_mm, (photo.widthCm ?? state.photoWidthCm) * 10));
+                const h_mm = Math.max(10, Math.min(metrics.pageH_mm, (photo.heightCm ?? state.photoHeightCm) * 10));
+
+                // Wrap to next row if needed
+                if (curX > metrics.margin_mm + 0.01 && curX + w_mm > maxX) {
+                    curX = metrics.margin_mm;
+                    curY += rowH + metrics.gap_mm;
+                    rowH = 0;
+                }
+
+                // Start a new A4 page if vertical space is exceeded and current page isn't empty
+                if (curPage.length > 0 && curY + h_mm > maxY) {
+                    curPage = [];
+                    pages.push(curPage);
+                    curX = metrics.margin_mm;
+                    curY = metrics.margin_mm;
+                    rowH = 0;
+                }
+
+                const placeX = (w_mm > metrics.pageW_mm - 2 * metrics.margin_mm)
+                    ? Math.max(0, (metrics.pageW_mm - w_mm) / 2)
+                    : curX;
+
+                curPage.push({
+                    photo,
+                    globalIdx,
+                    x_mm: placeX,
+                    y_mm: curY,
+                    w_mm,
+                    h_mm
+                });
+
+                curX = placeX + w_mm + metrics.gap_mm;
+                rowH = Math.max(rowH, h_mm);
+            });
+
+            return { metrics, pages, isMixed: true };
+        }
+
+        // =========================================================================
+        // FILE UPLOAD & SAMPLE GENERATOR
+        // =========================================================================
+        async function handleFiles(fileList) {
+            const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+            if (!files.length) {
+                showToast('Please select valid image files (JPG, PNG, WebP).', 'error');
+                return;
+            }
+
+            showToast(`Loading ${files.length} photo${files.length > 1 ? 's' : ''}...`, 'info');
+
+            const loadedPromises = files.map(file => {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            resolve({
+                                id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                                src: e.target.result,
+                                name: file.name,
+                                rotation: 0,
+                                zoom: 1,
+                                offsetX: 50,
+                                offsetY: 50,
+                                naturalWidth: img.naturalWidth,
+                                naturalHeight: img.naturalHeight,
+                                widthCm: state.photoWidthCm,
+                                heightCm: state.photoHeightCm,
+                                customSize: false
+                            });
+                        };
+                        img.onerror = () => resolve(null);
+                        img.src = e.target.result;
+                    };
+                    reader.onerror = () => resolve(null);
+                    reader.readAsDataURL(file);
+                });
+            });
+
+            const results = (await Promise.all(loadedPromises)).filter(Boolean);
+            state.photos.push(...results);
+            renderAll();
+            showToast(`Added ${results.length} photo${results.length > 1 ? 's' : ''} to A4 layout!`, 'success');
+        }
+
+        function loadSamplePhotos(count = 28) {
+            const palettes = [
+                ['#1e293b', '#38bdf8', 'Diagram 01'],
+                ['#312e81', '#a78bfa', 'Lab Experiment'],
+                ['#064e3b', '#34d399', 'Botany Note'],
+                ['#7c2d12', '#fb923c', 'History Map'],
+                ['#1e3a8a', '#60a5fa', 'Physics Chart'],
+                ['#4c1d95', '#f472b6', 'Chemistry Setup'],
+                ['#14532d', '#a3e635', 'Field Study'],
+                ['#831843', '#fb7185', 'Anatomy Ref']
+            ];
+
+            const newSamples = [];
+            for (let i = 0; i < count; i++) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 700;
+                canvas.height = 600;
+                const ctx = canvas.getContext('2d');
+
+                const [bg, accent, label] = palettes[i % palettes.length];
+
+                // Rich gradient background
+                const grad = ctx.createLinearGradient(0, 0, 700, 600);
+                grad.addColorStop(0, bg);
+                grad.addColorStop(1, '#0f172a');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 700, 600);
+
+                // Decorative geometric grid lines
+                ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+                ctx.lineWidth = 2;
+                for (let x = 50; x < 700; x += 50) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, 600);
+                    ctx.stroke();
+                }
+                for (let y = 50; y < 600; y += 50) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(700, y);
+                    ctx.stroke();
+                }
+
+                // Center illustration circle
+                ctx.fillStyle = accent;
+                ctx.globalAlpha = 0.2;
+                ctx.beginPath();
+                ctx.arc(350, 270, 140, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+
+                // Inner badge
+                ctx.strokeStyle = accent;
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(350, 270, 95, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Number text
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 68px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`#${i + 1}`, 350, 270);
+
+                // Caption text
+                ctx.fillStyle = accent;
+                ctx.font = '600 28px Inter, sans-serif';
+                ctx.fillText(`${label} • 7×6 cm`, 350, 445);
+
+                newSamples.push({
+                    id: 'sample_' + i + '_' + Date.now(),
+                    src: canvas.toDataURL('image/jpeg', 0.9),
+                    name: `Note_Photo_${i + 1}.jpg`,
+                    rotation: 0,
+                    zoom: 1,
+                    offsetX: 50,
+                    offsetY: 50,
+                    naturalWidth: 700,
+                    naturalHeight: 600,
+                    widthCm: state.photoWidthCm,
+                    heightCm: state.photoHeightCm,
+                    customSize: false
+                });
+            }
+
+            state.photos = newSamples;
+            renderAll();
+            showToast(`Loaded 28 sample photos across ${Math.ceil(28 / calculateLayoutMetrics().perPage)} A4 pages!`, 'success');
+        }
+
+        // =========================================================================
+        // RENDER ENGINE (LIVE MULTI-PAGE A4 PREVIEW)
+        // =========================================================================
+        function renderAll() {
+            const { metrics, pages, isMixed } = buildPagedPlacements();
+            const totalPhotos = state.photos.length;
+            const totalPages = pages.length;
+            const hasAnyCustom = state.photos.some(p => p.customSize);
+
+            // Update CSS variables for direct browser printing
+            document.documentElement.style.setProperty('--print-w', `${metrics.pageW_mm}mm`);
+            document.documentElement.style.setProperty('--print-h', `${metrics.pageH_mm}mm`);
+
+            // Update UI Stats
+            els.statTotalPhotos.textContent = totalPhotos;
+            els.statGridLayout.textContent = isMixed
+                ? `Mixed Auto-Pack (${totalPages} sheet${totalPages === 1 ? '' : 's'})`
+                : `${metrics.cols} × ${metrics.rows} (${metrics.perPage} / A4)`;
+            els.statTotalPages.textContent = totalPages;
+            els.statExactSize.textContent = isMixed
+                ? 'Custom (per photo)'
+                : `${(metrics.photoW_mm / 10).toFixed(1)} cm × ${(metrics.photoH_mm / 10).toFixed(1)} cm`;
+            els.gridCapacityBadge.textContent = isMixed ? 'Mixed' : `${metrics.perPage} / page`;
+            els.zoomLabel.textContent = `${Math.round(state.previewZoom * 100)}%`;
+            els.applySizeAllBtn.classList.toggle('hidden', !hasAnyCustom && !isMixed);
+
+            // Toggle buttons & empty state
+            els.exportPdfBtn.disabled = totalPhotos === 0;
+            els.clearAllBtn.classList.toggle('hidden', totalPhotos === 0);
+
+            if (totalPhotos === 0) {
+                els.emptyState.classList.remove('hidden');
+                els.pagesContainer.classList.add('hidden');
+                els.pagesContainer.classList.remove('flex');
+                return;
+            }
+
+            els.emptyState.classList.add('hidden');
+            els.pagesContainer.classList.remove('hidden');
+            els.pagesContainer.classList.add('flex');
+
+            // Render A4 Sheets
+            const pxPerMm = (BASE_PX_PER_CM / 10) * state.previewZoom;
+            const sheetW_px = metrics.pageW_mm * pxPerMm;
+            const sheetH_px = metrics.pageH_mm * pxPerMm;
+
+            els.pagesContainer.innerHTML = '';
+
+            pages.forEach((slots, pageIdx) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'a4-wrapper flex flex-col items-center';
+
+                const filledSlots = slots.filter(s => s.photo);
+                const startNum = filledSlots.length ? filledSlots[0].globalIdx + 1 : 0;
+                const endNum = filledSlots.length ? filledSlots[filledSlots.length - 1].globalIdx + 1 : 0;
+
+                // Page Header Badge
+                const badge = document.createElement('div');
+                badge.className = 'page-badge w-full flex items-center justify-between text-xs text-slate-500 mb-2 px-1';
+                badge.innerHTML = `
+                    <span class="font-bold text-slate-700">A4 Sheet ${pageIdx + 1} of ${totalPages}</span>
+                    <span>Photos #${startNum}–#${endNum} • ${isMixed ? 'Mixed custom sizes (cm)' : `Exact ${(metrics.photoW_mm / 10).toFixed(1)}×${(metrics.photoH_mm / 10).toFixed(1)} cm`}</span>
+                `;
+                wrapper.appendChild(badge);
+
+                // A4 Sheet Canvas
+                const sheet = document.createElement('div');
+                sheet.className = 'a4-sheet';
+                sheet.style.width = `${sheetW_px}px`;
+                sheet.style.height = `${sheetH_px}px`;
+
+                // Render each slot on this page
+                slots.forEach(slot => {
+                    const { photo, globalIdx, x_mm, y_mm, w_mm, h_mm } = slot;
+
+                    const slotEl = document.createElement('div');
+                    slotEl.style.position = 'absolute';
+                    slotEl.style.left = `${x_mm * pxPerMm}px`;
+                    slotEl.style.top = `${y_mm * pxPerMm}px`;
+                    slotEl.style.width = `${w_mm * pxPerMm}px`;
+                    slotEl.style.height = `${h_mm * pxPerMm}px`;
+
+                    if (photo) {
+                        const pWcm = (w_mm / 10).toFixed(1);
+                        const pHcm = (h_mm / 10).toFixed(1);
+
+                        slotEl.className = `photo-slot group ${state.showCutLines ? 'cut-border' : ''}`;
+                        slotEl.draggable = true;
+                        slotEl.dataset.index = globalIdx;
+
+                        // Drag-to-reorder listeners
+                        slotEl.addEventListener('dragstart', onSlotDragStart);
+                        slotEl.addEventListener('dragover', onSlotDragOver);
+                        slotEl.addEventListener('dragleave', onSlotDragLeave);
+                        slotEl.addEventListener('drop', onSlotDrop);
+
+                        // Photo image element with rotation/zoom/offset transforms
+                        const img = document.createElement('img');
+                        img.src = photo.src;
+                        img.alt = photo.name;
+                        img.className = 'w-full h-full pointer-events-none select-none';
+                        img.style.objectFit = state.fitMode;
+                        img.style.objectPosition = `${photo.offsetX}% ${photo.offsetY}%`;
+
+                        // Handle rotation cleanly inside rectangular slot
+                        const isRotated90or270 = (photo.rotation % 180) !== 0;
+                        if (isRotated90or270) {
+                            const aspect = w_mm / h_mm;
+                            const scaleFactor = Math.max(aspect, 1 / aspect) * photo.zoom;
+                            img.style.transform = `rotate(${photo.rotation}deg) scale(${scaleFactor})`;
+                        } else {
+                            img.style.transform = `rotate(${photo.rotation}deg) scale(${photo.zoom})`;
+                        }
+
+                        slotEl.appendChild(img);
+
+                        // Optional tiny number tag
+                        if (state.showNumberTags) {
+                            const tag = document.createElement('div');
+                            tag.className = 'absolute bottom-1 left-1 bg-white/85 text-slate-800 font-bold px-1.5 py-0.5 rounded text-[10px] shadow-xs pointer-events-none';
+                            tag.textContent = `#${globalIdx + 1}`;
+                            slotEl.appendChild(tag);
+                        }
+
+                        // Hover Action Controls
+                        const controls = document.createElement('div');
+                        controls.className = 'slot-controls absolute inset-0 bg-slate-900/45 flex flex-col justify-between p-1.5';
+                        controls.innerHTML = `
+                            <div class="flex items-center justify-between gap-1">
+                                <button data-action="crop" data-idx="${globalIdx}" title="Click to change size or framing" class="bg-black/65 hover:bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded transition">#${globalIdx + 1} • ${pWcm}×${pHcm}</button>
+                                <button data-action="remove" data-idx="${globalIdx}" title="Remove photo" class="w-6 h-6 rounded-lg bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-xs shrink-0">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-center gap-1">
+                                <button data-action="rotate" data-idx="${globalIdx}" title="Rotate 90°" class="w-7 h-7 rounded-lg bg-white/95 hover:bg-white text-slate-800 flex items-center justify-center shadow-xs">
+                                    <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button data-action="crop" data-idx="${globalIdx}" title="Resize & Framing" class="w-7 h-7 rounded-lg bg-white/95 hover:bg-white text-slate-800 flex items-center justify-center shadow-xs">
+                                    <i data-lucide="crop" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button data-action="duplicate" data-idx="${globalIdx}" title="Duplicate photo" class="w-7 h-7 rounded-lg bg-white/95 hover:bg-white text-slate-800 flex items-center justify-center shadow-xs">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        `;
+                        slotEl.appendChild(controls);
+
+                    } else {
+                        // Empty remaining slot placeholder on last page
+                        slotEl.className = `flex items-center justify-center text-[10px] text-slate-300 ${state.showCutLines ? 'cut-border' : ''}`;
+                        slotEl.innerHTML = `<span class="opacity-60">Empty</span>`;
+                    }
+
+                    sheet.appendChild(slotEl);
+
+                    // Optional Corner Crop Marks (tick lines outside corners)
+                    if (state.showCropMarks && photo) {
+                        addCornerCropMarks(sheet, x_mm * pxPerMm, y_mm * pxPerMm, w_mm * pxPerMm, h_mm * pxPerMm);
+                    }
+                });
+
+                wrapper.appendChild(sheet);
+                els.pagesContainer.appendChild(wrapper);
+            });
+
+            // Re-initialize Lucide icons inside dynamically rendered slots
+            lucide.createIcons();
+        }
+
+        function addCornerCropMarks(sheet, x, y, w, h) {
+            const tickLen = 6;
+            const corners = [
+                // Top-left
+                { left: x - tickLen, top: y, width: tickLen - 1, height: 1 },
+                { left: x, top: y - tickLen, width: 1, height: tickLen - 1 },
+                // Top-right
+                { left: x + w + 1, top: y, width: tickLen - 1, height: 1 },
+                { left: x + w, top: y - tickLen, width: 1, height: tickLen - 1 },
+                // Bottom-left
+                { left: x - tickLen, top: y + h, width: tickLen - 1, height: 1 },
+                { left: x, top: y + h + 1, width: 1, height: tickLen - 1 },
+                // Bottom-right
+                { left: x + w + 1, top: y + h, width: tickLen - 1, height: 1 },
+                { left: x + w, top: y + h + 1, width: 1, height: tickLen - 1 },
+            ];
+
+            corners.forEach(c => {
+                const tick = document.createElement('div');
+                tick.style.position = 'absolute';
+                tick.style.left = `${c.left}px`;
+                tick.style.top = `${c.top}px`;
+                tick.style.width = `${c.width}px`;
+                tick.style.height = `${c.height}px`;
+                tick.style.backgroundColor = '#64748b';
+                tick.style.pointerEvents = 'none';
+                sheet.appendChild(tick);
+            });
+        }
+
+        // =========================================================================
+        // DRAG-TO-REORDER SLOTS
+        // =========================================================================
+        function onSlotDragStart(e) {
+            state.draggedIndex = Number(e.currentTarget.dataset.index);
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function onSlotDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function onSlotDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function onSlotDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            const targetIndex = Number(e.currentTarget.dataset.index);
+            if (state.draggedIndex === null || state.draggedIndex === targetIndex) return;
+
+            const movedItem = state.photos.splice(state.draggedIndex, 1)[0];
+            state.photos.splice(targetIndex, 0, movedItem);
+            state.draggedIndex = null;
+            renderAll();
+        }
+
+        // =========================================================================
+        // HIGH-DPI TRUE-SCALE A4 PDF GENERATOR (jsPDF)
+        // =========================================================================
+        async function generateHighResA4Pdf() {
+            if (!state.photos.length) return;
+
+            const { jsPDF } = window.jspdf;
+            const { pages, isMixed } = buildPagedPlacements();
+
+            // Disable button during generation
+            els.exportPdfBtn.disabled = true;
+            els.exportBtnText.textContent = 'Generating 300 DPI PDF...';
+
+            try {
+                // Create exact A4 document in millimeters (210mm x 297mm)
+                const doc = new jsPDF({
+                    orientation: state.orientation,
+                    unit: 'mm',
+                    format: 'a4',
+                    compress: true
+                });
+
+                // Render each slot at 300 DPI offscreen canvas so rotation, cover/contain crop, and zoom match 100%
+                // 300 DPI = 11.811 pixels per mm
+                const DPI_PX_PER_MM = 11.811;
+
+                for (let pageIdx = 0; pageIdx < pages.length; pageIdx++) {
+                    if (pageIdx > 0) {
+                        doc.addPage('a4', state.orientation);
+                    }
+
+                    for (const slot of pages[pageIdx]) {
+                        const { photo, globalIdx, x_mm, y_mm, w_mm, h_mm } = slot;
+                        if (!photo) continue;
+
+                        const targetCanvasW = Math.round(w_mm * DPI_PX_PER_MM);
+                        const targetCanvasH = Math.round(h_mm * DPI_PX_PER_MM);
+
+                        // Render processed photo tile onto high-res canvas
+                        const tileDataUrl = await renderPhotoToHighResCanvas(photo, targetCanvasW, targetCanvasH, globalIdx + 1);
+
+                        // Place onto A4 PDF at exact physical millimeter coordinates
+                        doc.addImage(
+                            tileDataUrl,
+                            'JPEG',
+                            x_mm,
+                            y_mm,
+                            w_mm,
+                            h_mm,
+                            undefined,
+                            'FAST'
+                        );
+
+                        // Draw Dashed Cut Lines if enabled
+                        if (state.showCutLines) {
+                            doc.setDrawColor(150, 150, 150);
+                            doc.setLineWidth(0.18);
+                            doc.setLineDashPattern([1.5, 1.5], 0);
+                            doc.rect(x_mm, y_mm, w_mm, h_mm);
+                            doc.setLineDashPattern([], 0);
+                        }
+
+                        // Draw Precision Corner Trim Marks if enabled
+                        if (state.showCropMarks) {
+                            doc.setDrawColor(80, 80, 80);
+                            doc.setLineWidth(0.22);
+                            const tick = 2.0; // 2mm trim tick
+                            const gap = 0.4;
+
+                            // Top-Left
+                            doc.line(x_mm - tick - gap, y_mm, x_mm - gap, y_mm);
+                            doc.line(x_mm, y_mm - tick - gap, x_mm, y_mm - gap);
+                            // Top-Right
+                            doc.line(x_mm + w_mm + gap, y_mm, x_mm + w_mm + tick + gap, y_mm);
+                            doc.line(x_mm + w_mm, y_mm - tick - gap, x_mm + w_mm, y_mm - gap);
+                            // Bottom-Left
+                            doc.line(x_mm - tick - gap, y_mm + h_mm, x_mm - gap, y_mm + h_mm);
+                            doc.line(x_mm, y_mm + h_mm + gap, x_mm, y_mm + h_mm + tick + gap);
+                            // Bottom-Right
+                            doc.line(x_mm + w_mm + gap, y_mm + h_mm, x_mm + w_mm + tick + gap, y_mm + h_mm);
+                            doc.line(x_mm + w_mm, y_mm + h_mm + gap, x_mm + w_mm, y_mm + h_mm + tick + gap);
+                        }
+                    }
+                }
+
+                const sizeLabel = isMixed ? 'MixedSizes' : `${state.photoWidthCm}x${state.photoHeightCm}cm`;
+                const filename = `A4_Photos_${sizeLabel}_${state.photos.length}pcs.pdf`;
+                doc.save(filename);
+                showToast(`Downloaded "${filename}"! Print at 100% / Actual Size.`, 'success');
+
+            } catch (err) {
+                console.error('PDF generation failed:', err);
+                showToast('Error generating PDF. Try Browser Print instead.', 'error');
+            } finally {
+                els.exportPdfBtn.disabled = false;
+                els.exportBtnText.textContent = 'Download A4 PDF';
+            }
+        }
+
+        function renderPhotoToHighResCanvas(photo, targetW, targetH, indexNumber) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = targetW;
+                    canvas.height = targetH;
+                    const ctx = canvas.getContext('2d');
+
+                    // White background (important for 'contain' fit mode)
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, targetW, targetH);
+
+                    ctx.save();
+                    ctx.translate(targetW / 2, targetH / 2);
+                    ctx.rotate((photo.rotation * Math.PI) / 180);
+
+                    const isRotated = (photo.rotation % 180) !== 0;
+                    const slotW = isRotated ? targetH : targetW;
+                    const slotH = isRotated ? targetW : targetH;
+
+                    const imgRatio = img.naturalWidth / img.naturalHeight;
+                    const slotRatio = slotW / slotH;
+
+                    let drawW, drawH;
+                    if (state.fitMode === 'cover') {
+                        if (imgRatio > slotRatio) {
+                            drawH = slotH;
+                            drawW = slotH * imgRatio;
+                        } else {
+                            drawW = slotW;
+                            drawH = slotW / imgRatio;
+                        }
+                    } else {
+                        // contain
+                        if (imgRatio > slotRatio) {
+                            drawW = slotW;
+                            drawH = slotW / imgRatio;
+                        } else {
+                            drawH = slotH;
+                            drawW = slotH * imgRatio;
+                        }
+                    }
+
+                    drawW *= photo.zoom;
+                    drawH *= photo.zoom;
+
+                    // Apply focal offset (0..100%, where 50% is centered)
+                    const maxShiftX = Math.max(0, (drawW - slotW) / 2);
+                    const maxShiftY = Math.max(0, (drawH - slotH) / 2);
+                    const shiftX = ((50 - photo.offsetX) / 50) * maxShiftX;
+                    const shiftY = ((50 - photo.offsetY) / 50) * maxShiftY;
+
+                    ctx.drawImage(img, -drawW / 2 + shiftX, -drawH / 2 + shiftY, drawW, drawH);
+                    ctx.restore();
+
+                    // Optional tiny number badge
+                    if (state.showNumberTags) {
+                        const badgeH = Math.round(targetH * 0.08);
+                        const badgeW = Math.round(badgeH * 1.8);
+                        const pad = Math.round(targetW * 0.025);
+
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+                        ctx.fillRect(pad, targetH - badgeH - pad, badgeW, badgeH);
+
+                        ctx.fillStyle = '#0f172a';
+                        ctx.font = `bold ${Math.round(badgeH * 0.65)}px Inter, sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(`#${indexNumber}`, pad + badgeW / 2, targetH - badgeH / 2 - pad);
+                    }
+
+                    resolve(canvas.toDataURL('image/jpeg', 0.92));
+                };
+                img.src = photo.src;
+            });
+        }
+
+        // =========================================================================
+        // CROP / FRAMING MODAL LOGIC
+        // =========================================================================
+        function openCropModal(photoIndex) {
+            const photo = state.photos[photoIndex];
+            if (!photo) return;
+
+            state.editingPhotoId = photo.id;
+            const wCm = photo.widthCm ?? state.photoWidthCm;
+            const hCm = photo.heightCm ?? state.photoHeightCm;
+
+            els.modalWidthInput.value = wCm.toFixed(1);
+            els.modalHeightInput.value = hCm.toFixed(1);
+            els.modalPreviewImg.src = photo.src;
+            syncModalSliders(photo);
+
+            els.cropModal.classList.remove('hidden');
+            els.cropModal.classList.add('flex');
+        }
+
+        function syncModalSliders(photo) {
+            const wCm = photo.widthCm ?? state.photoWidthCm;
+            const hCm = photo.heightCm ?? state.photoHeightCm;
+
+            els.modalDimLabel.textContent = `${wCm.toFixed(1)} × ${hCm.toFixed(1)} cm`;
+
+            // Maintain exact aspect ratio in modal preview box
+            const maxDim = 250;
+            const ratio = wCm / hCm;
+            if (ratio >= 1) {
+                els.modalPreviewFrame.style.width = `${maxDim}px`;
+                els.modalPreviewFrame.style.height = `${Math.round(maxDim / ratio)}px`;
+            } else {
+                els.modalPreviewFrame.style.height = `${maxDim}px`;
+                els.modalPreviewFrame.style.width = `${Math.round(maxDim * ratio)}px`;
+            }
+
+            els.modalZoomSlider.value = Math.round(photo.zoom * 100);
+            els.modalZoomVal.textContent = `${Math.round(photo.zoom * 100)}%`;
+
+            els.modalXSlider.value = photo.offsetX;
+            els.modalXVal.textContent = `${photo.offsetX}%`;
+
+            els.modalYSlider.value = photo.offsetY;
+            els.modalYVal.textContent = `${photo.offsetY}%`;
+
+            els.modalPreviewImg.style.objectFit = state.fitMode;
+            els.modalPreviewImg.style.objectPosition = `${photo.offsetX}% ${photo.offsetY}%`;
+            const isRotated = (photo.rotation % 180) !== 0;
+            const scaleFactor = isRotated ? Math.max(ratio, 1 / ratio) * photo.zoom : photo.zoom;
+            els.modalPreviewImg.style.transform = `rotate(${photo.rotation}deg) scale(${scaleFactor})`;
+        }
+
+        function closeCropModal() {
+            state.editingPhotoId = null;
+            els.cropModal.classList.add('hidden');
+            els.cropModal.classList.remove('flex');
+            renderAll();
+        }
+
+        // =========================================================================
+        // EVENT BINDINGS
+        // =========================================================================
+        function bindEvents() {
+            // File Input & Drag-Drop Upload
+            els.fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length) {
+                    handleFiles(e.target.files);
+                    e.target.value = '';
+                }
+            });
+
+            els.addMoreQuickBtn.addEventListener('click', () => els.fileInput.click());
+
+            ['dragenter', 'dragover'].forEach(evtName => {
+                els.dropzone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    els.dropzone.classList.add('border-indigo-600', 'bg-indigo-100/70');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evtName => {
+                els.dropzone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    els.dropzone.classList.remove('border-indigo-600', 'bg-indigo-100/70');
+                });
+            });
+
+            els.dropzone.addEventListener('drop', (e) => {
+                if (e.dataTransfer.files.length) {
+                    handleFiles(e.dataTransfer.files);
+                }
+            });
+
+            // Sample Photos & Clear All
+            els.loadSamplesBtn.addEventListener('click', () => loadSamplePhotos(28));
+            els.emptyLoadSamplesBtn.addEventListener('click', () => loadSamplePhotos(28));
+            els.clearAllBtn.addEventListener('click', () => {
+                state.photos = [];
+                renderAll();
+                showToast('Cleared all photos.', 'info');
+            });
+
+            // Photo Width / Height Inputs
+            const updateNonCustomPhotosSize = () => {
+                state.photos.forEach(p => {
+                    if (!p.customSize) {
+                        p.widthCm = state.photoWidthCm;
+                        p.heightCm = state.photoHeightCm;
+                    }
+                });
+            };
+
+            els.photoWidthInput.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                if (!isNaN(val) && val >= 1 && val <= 29) {
+                    state.photoWidthCm = val;
+                    updateNonCustomPhotosSize();
+                    renderAll();
+                }
+            });
+
+            els.photoHeightInput.addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                if (!isNaN(val) && val >= 1 && val <= 29) {
+                    state.photoHeightCm = val;
+                    updateNonCustomPhotosSize();
+                    renderAll();
+                }
+            });
+
+            els.resetSizeBtn.addEventListener('click', () => {
+                state.photoWidthCm = 7.0;
+                state.photoHeightCm = 6.0;
+                els.photoWidthInput.value = '7.0';
+                els.photoHeightInput.value = '6.0';
+                updateNonCustomPhotosSize();
+                renderAll();
+                showToast('Reset default size to 7.0 cm × 6.0 cm', 'info');
+            });
+
+            els.swapSizeBtn.addEventListener('click', () => {
+                const prevW = state.photoWidthCm;
+                state.photoWidthCm = state.photoHeightCm;
+                state.photoHeightCm = prevW;
+                els.photoWidthInput.value = state.photoWidthCm.toFixed(1);
+                els.photoHeightInput.value = state.photoHeightCm.toFixed(1);
+                updateNonCustomPhotosSize();
+                renderAll();
+            });
+
+            els.applySizeAllBtn.addEventListener('click', () => {
+                state.photos.forEach(p => {
+                    p.widthCm = state.photoWidthCm;
+                    p.heightCm = state.photoHeightCm;
+                    p.customSize = false;
+                });
+                renderAll();
+                showToast(`Applied ${state.photoWidthCm.toFixed(1)} × ${state.photoHeightCm.toFixed(1)} cm to all photos!`, 'success');
+            });
+
+            document.querySelectorAll('[data-quick-size]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const [w, h] = btn.dataset.quickSize.split(',').map(Number);
+                    state.photoWidthCm = w;
+                    state.photoHeightCm = h;
+                    els.photoWidthInput.value = w.toFixed(1);
+                    els.photoHeightInput.value = h.toFixed(1);
+                    updateNonCustomPhotosSize();
+                    renderAll();
+                    showToast(`Set default photo size to ${w.toFixed(1)} × ${h.toFixed(1)} cm`, 'info');
+                });
+            });
+
+            // Quick Fit Presets
+            els.presetEasyCut.addEventListener('click', () => {
+                state.photoWidthCm = 7.0;
+                state.photoHeightCm = 6.0;
+                state.orientation = 'portrait';
+                state.marginMm = 5;
+                state.gapMm = 2;
+                syncControlsToState();
+                renderAll();
+                showToast('Applied 8-per-page layout with easy 2mm cutting gaps!', 'success');
+            });
+
+            els.presetMaxFit.addEventListener('click', () => {
+                state.photoWidthCm = 7.0;
+                state.photoHeightCm = 6.0;
+                state.orientation = 'portrait';
+                state.marginMm = 0;
+                state.gapMm = 0;
+                syncControlsToState();
+                renderAll();
+                showToast('Applied 12-per-page layout (3×7cm = 21cm full A4 width)!', 'success');
+            });
+
+            // Orientation Toggle
+            els.orientPortrait.addEventListener('click', () => {
+                state.orientation = 'portrait';
+                syncControlsToState();
+                renderAll();
+            });
+
+            els.orientLandscape.addEventListener('click', () => {
+                state.orientation = 'landscape';
+                syncControlsToState();
+                renderAll();
+            });
+
+            // Gap & Margin Sliders
+            els.gapSlider.addEventListener('input', (e) => {
+                state.gapMm = parseFloat(e.target.value);
+                els.gapValueLabel.textContent = `${state.gapMm} mm (${(state.gapMm / 10).toFixed(2)} cm)`;
+                renderAll();
+            });
+
+            els.marginSlider.addEventListener('input', (e) => {
+                state.marginMm = parseFloat(e.target.value);
+                els.marginValueLabel.textContent = `${state.marginMm} mm (${(state.marginMm / 10).toFixed(1)} cm)`;
+                renderAll();
+            });
+
+            // Fit Mode Toggle
+            els.fitCover.addEventListener('click', () => {
+                state.fitMode = 'cover';
+                syncControlsToState();
+                renderAll();
+            });
+
+            els.fitContain.addEventListener('click', () => {
+                state.fitMode = 'contain';
+                syncControlsToState();
+                renderAll();
+            });
+
+            // Cut Lines, Crop Marks, Number Tags
+            els.cutLinesToggle.addEventListener('change', (e) => {
+                state.showCutLines = e.target.checked;
+                renderAll();
+            });
+
+            els.cropMarksToggle.addEventListener('change', (e) => {
+                state.showCropMarks = e.target.checked;
+                renderAll();
+            });
+
+            els.numberTagToggle.addEventListener('change', (e) => {
+                state.showNumberTags = e.target.checked;
+                renderAll();
+            });
+
+            // Preview Zoom Controls
+            els.zoomOutBtn.addEventListener('click', () => {
+                state.previewZoom = Math.max(0.35, +(state.previewZoom - 0.1).toFixed(2));
+                renderAll();
+            });
+
+            els.zoomInBtn.addEventListener('click', () => {
+                state.previewZoom = Math.min(1.5, +(state.previewZoom + 0.1).toFixed(2));
+                renderAll();
+            });
+
+            // Delegated Slot Action Buttons (Rotate, Crop, Duplicate, Remove)
+            els.pagesContainer.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const action = btn.dataset.action;
+                const idx = Number(btn.dataset.idx);
+                const photo = state.photos[idx];
+                if (!photo) return;
+
+                if (action === 'remove') {
+                    state.photos.splice(idx, 1);
+                    renderAll();
+                } else if (action === 'rotate') {
+                    photo.rotation = (photo.rotation + 90) % 360;
+                    renderAll();
+                } else if (action === 'duplicate') {
+                    const copy = {
+                        ...photo,
+                        id: 'copy_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
+                    };
+                    state.photos.splice(idx + 1, 0, copy);
+                    renderAll();
+                    showToast('Duplicated photo!', 'info');
+                } else if (action === 'crop') {
+                    openCropModal(idx);
+                }
+            });
+
+            // Crop Modal Controls
+            els.closeCropModal.addEventListener('click', closeCropModal);
+            els.modalDoneBtn.addEventListener('click', closeCropModal);
+
+            els.modalWidthInput.addEventListener('input', (e) => {
+                const photo = state.photos.find(p => p.id === state.editingPhotoId);
+                const val = parseFloat(e.target.value);
+                if (!photo || isNaN(val) || val < 1 || val > 29) return;
+                photo.widthCm = val;
+                photo.customSize = true;
+                syncModalSliders(photo);
+            });
+
+            els.modalHeightInput.addEventListener('input', (e) => {
+                const photo = state.photos.find(p => p.id === state.editingPhotoId);
+                const val = parseFloat(e.target.value);
+                if (!photo || isNaN(val) || val < 1 || val > 29) return;
+                photo.heightCm = val;
+                photo.customSize = true;
+                syncModalSliders(photo);
+            });
+
+            els.modalUseDefaultSizeBtn.addEventListener('click', () => {
+                const photo = state.photos.find(p => p.id === state.editingPhotoId);
+                if (!photo) return;
+                photo.widthCm = state.photoWidthCm;
+                photo.heightCm = state.photoHeightCm;
+                photo.customSize = false;
+                els.modalWidthInput.value = state.photoWidthCm.toFixed(1);
+                els.modalHeightInput.value = state.photoHeightCm.toFixed(1);
+                syncModalSliders(photo);
+            });
+
+            els.modalZoomSlider.addEventListener('input', (e) => {
+                const photo = state.photos.find(p => p.id === state.editingPhotoId);
+                if (!photo) return;
+                photo.zoom = parseInt(e.target.value, 10) / 100;
+                syncModalSliders(photo);
+            });
+
+            els.modalXSlider.addEventListener('input', (e) => {
+                const photo = state.photos.find(p => p.id === state.editingPhotoId);
+                if (!photo) return;
+                photo.offsetX = parseInt(e.target.value, 10);
+                syncModalSliders(photo);
+            });
+
+            els.modalYSlider.addEventListener('input', (e) => {
+                const photo = state.photos.find(p => p.id === state.editingPhotoId);
+                if (!photo) return;
+                photo.offsetY = parseInt(e.target.value, 10);
+                syncModalSliders(photo);
+            });
+
+            els.modalRotateBtn.addEventListener('click', () => {
+                const photo = state.photos.find(p => p.id === state.editingPhotoId);
+                if (!photo) return;
+                photo.rotation = (photo.rotation + 90) % 360;
+                syncModalSliders(photo);
+            });
+
+            els.modalResetBtn.addEventListener('click', () => {
+                const photo = state.photos.find(p => p.id === state.editingPhotoId);
+                if (!photo) return;
+                photo.zoom = 1;
+                photo.offsetX = 50;
+                photo.offsetY = 50;
+                photo.rotation = 0;
+                syncModalSliders(photo);
+            });
+
+            // PDF Export Button
+            els.exportPdfBtn.addEventListener('click', generateHighResA4Pdf);
+
+            // Mobile Sidebar Toggle
+            els.mobileSettingsBtn.addEventListener('click', () => {
+                els.sidebarPanel.classList.remove('-translate-x-full');
+                els.sidebarBackdrop.classList.remove('hidden');
+            });
+
+            const closeDrawer = () => {
+                els.sidebarPanel.classList.add('-translate-x-full');
+                els.sidebarBackdrop.classList.add('hidden');
+            };
+            els.closeSidebarBtn.addEventListener('click', closeDrawer);
+            els.sidebarBackdrop.addEventListener('click', closeDrawer);
+        }
+
+        function syncControlsToState() {
+            els.photoWidthInput.value = state.photoWidthCm.toFixed(1);
+            els.photoHeightInput.value = state.photoHeightCm.toFixed(1);
+
+            els.gapSlider.value = state.gapMm;
+            els.gapValueLabel.textContent = `${state.gapMm} mm (${(state.gapMm / 10).toFixed(2)} cm)`;
+
+            els.marginSlider.value = state.marginMm;
+            els.marginValueLabel.textContent = `${state.marginMm} mm (${(state.marginMm / 10).toFixed(1)} cm)`;
+
+            // Orientation buttons
+            if (state.orientation === 'portrait') {
+                els.orientPortrait.className = 'py-1.5 px-3 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5';
+                els.orientLandscape.className = 'py-1.5 px-3 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+            } else {
+                els.orientLandscape.className = 'py-1.5 px-3 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5';
+                els.orientPortrait.className = 'py-1.5 px-3 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+            }
+
+            // Fit buttons
+            if (state.fitMode === 'cover') {
+                els.fitCover.className = 'py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition';
+                els.fitContain.className = 'py-1.5 px-2.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+            } else {
+                els.fitContain.className = 'py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition';
+                els.fitCover.className = 'py-1.5 px-2.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+            }
+        }
+
+        // =========================================================================
+        // NON-INTRUSIVE TOAST NOTIFICATIONS
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-slate-900 text-white border-emerald-500/40',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs font-medium flex items-center gap-2 transition-all duration-200 ${styles[type] || styles.info}`;
+            toast.textContent = message;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 200);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
