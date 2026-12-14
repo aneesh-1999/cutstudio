@@ -70,7 +70,8 @@
             outline-offset: -2px;
             background-color: #eff6ff;
         }
-        .photo-slot:hover .slot-controls {
+        .photo-slot:hover .slot-controls,
+        .photo-slot.slot-active .slot-controls {
             opacity: 1;
             pointer-events: auto;
         }
@@ -78,6 +79,16 @@
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.15s ease;
+        }
+        @media (hover: none) {
+            .photo-slot .slot-tap-hint {
+                display: flex;
+            }
+        }
+        @media (hover: hover) {
+            .photo-slot .slot-tap-hint {
+                display: none;
+            }
         }
 
         /* Print Media Styles for Direct Browser Printing */
@@ -91,7 +102,7 @@
                 margin: 0 !important;
                 padding: 0 !important;
             }
-            #app-header, #sidebar-panel, #workspace-toolbar, .page-badge, .slot-controls, #toast-container, #crop-modal, #help-modal {
+            #app-header, #sidebar-panel, #workspace-toolbar, #mobile-bottom-bar, #home-view, .page-badge, .slot-controls, .slot-tap-hint, #toast-container, #crop-modal, #help-modal {
                 display: none !important;
             }
             #main-layout {
@@ -129,29 +140,36 @@
         }
     </style>
 </head>
-<body class="h-screen flex flex-col overflow-hidden select-none">
+<body class="h-dvh flex flex-col overflow-hidden select-none antialiased">
 
     <!-- Top Navigation Bar -->
-    <header id="app-header" class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0 z-20">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-                <i data-lucide="scissors" class="w-5 h-5"></i>
-            </div>
-            <div>
-                <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">A4 Photo Print & Cut Studio</h1>
-                <p class="text-xs text-slate-500 hidden sm:block">Exact physical dimensions on A4 sheets for notebook pasting & cutting</p>
-            </div>
+    <header id="app-header" class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-20">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <button id="brand-home-btn" type="button" title="Go to Home Page" class="flex items-center gap-2.5 sm:gap-3 text-left group min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm group-hover:shadow-md transition shrink-0">
+                    <i data-lucide="scissors" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-lg font-bold text-slate-900 leading-tight truncate">A4 Photo Print & Cut Studio</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Exact cm/mm physical dimensions on A4 sheets</p>
+                </div>
+            </button>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-3">
-            <!-- Mobile Settings Toggle -->
-            <button id="mobile-settings-btn" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
-                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-                <span>Settings</span>
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <!-- Home / Studio Toggle -->
+            <button id="nav-home-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+                <i data-lucide="home" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Home</span>
+            </button>
+
+            <button id="nav-studio-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-xl text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition">
+                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Studio</span>
             </button>
 
             <!-- Print Directly -->
-            <button onclick="window.print()" title="Print via browser dialog (ensure 100% scale)" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+            <button onclick="window.print()" title="Print via browser dialog (ensure 100% scale)" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>Browser Print</span>
             </button>
@@ -159,22 +177,123 @@
             <!-- How to Use / Print Guide -->
             <button id="help-btn" title="Print & Custom Size Guide" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
                 <i data-lucide="circle-help" class="w-4 h-4 text-indigo-600"></i>
-                <span class="hidden md:inline">Guide</span>
+                <span class="hidden lg:inline">Guide</span>
             </button>
 
             <!-- Primary PDF Export -->
-            <button id="export-pdf-btn" class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99] shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+            <button id="export-pdf-btn" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99] shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
                 <i data-lucide="file-down" class="w-4 h-4"></i>
                 <span id="export-btn-text">Download A4 PDF</span>
             </button>
         </div>
     </header>
 
+    <!-- Modern Home / Landing View -->
+    <section id="home-view" class="flex-1 overflow-y-auto bg-gradient-to-b from-slate-50 via-white to-indigo-50/40">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 lg:py-16">
+            <!-- Hero -->
+            <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <div class="lg:col-span-7 space-y-5 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200/80 text-indigo-700 text-xs font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span>100% Free & Private • Runs Locally in Your Browser</span>
+                    </div>
+
+                    <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.12]">
+                        Print-Perfect <span class="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Exact-Size Photos</span> on A4 Sheets
+                    </h2>
+
+                    <p class="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                        Arrange <strong class="text-slate-800">7 × 6 cm</strong> notebook photos, <strong class="text-slate-800">3.5 × 4.5 cm</strong> passport prints, or <strong class="text-slate-800">mixed custom sizes</strong> on the same A4 page. Export a true-scale <strong class="text-slate-800">300 DPI PDF</strong> with dashed cut lines and corner trim marks.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
+                        <button id="home-upload-btn" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Upload Photos & Start</span>
+                        </button>
+                        <button id="home-samples-btn" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm shadow-xs flex items-center justify-center gap-2 transition">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                            <span>Try 28 Sample Photos</span>
+                        </button>
+                        <button id="home-open-studio-btn" type="button" class="w-full sm:w-auto px-4 py-3.5 rounded-2xl text-indigo-700 hover:bg-indigo-50 font-semibold text-sm flex items-center justify-center gap-1.5 transition">
+                            <span>Open Studio</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Visual A4 Preview Card -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-200/60 p-5 sm:p-6">
+                        <div class="flex items-center justify-between text-xs text-slate-500 mb-3">
+                            <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                                <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-600"></i>
+                                A4 Sheet (21.0 × 29.7 cm)
+                            </span>
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold">Mixed Sizes Supported</span>
+                        </div>
+                        <div class="bg-slate-50 rounded-2xl border border-dashed border-slate-300 p-4 grid grid-cols-2 gap-3">
+                            <div class="aspect-[7/6] rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white p-3 flex flex-col justify-between shadow-sm">
+                                <span class="text-[10px] font-bold bg-black/25 px-2 py-0.5 rounded w-fit">#1 • 7.0 × 6.0 cm</span>
+                                <span class="text-xs font-semibold opacity-90">Notebook Photo</span>
+                            </div>
+                            <div class="aspect-[7/6] rounded-xl bg-gradient-to-br from-violet-500 to-purple-700 text-white p-3 flex flex-col justify-between shadow-sm">
+                                <span class="text-[10px] font-bold bg-black/25 px-2 py-0.5 rounded w-fit">#2 • 7.0 × 6.0 cm</span>
+                                <span class="text-xs font-semibold opacity-90">Lab Diagram</span>
+                            </div>
+                            <div class="aspect-[5/4] rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white p-3 flex flex-col justify-between shadow-sm">
+                                <span class="text-[10px] font-bold bg-black/25 px-2 py-0.5 rounded w-fit">#3 • 5.0 × 4.0 cm</span>
+                                <span class="text-xs font-semibold opacity-90">Custom Small</span>
+                            </div>
+                            <div class="aspect-[35/45] max-h-28 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white p-3 flex flex-col justify-between shadow-sm">
+                                <span class="text-[10px] font-bold bg-black/25 px-2 py-0.5 rounded w-fit">#4 • 3.5 × 4.5 cm</span>
+                                <span class="text-xs font-semibold opacity-90">ID / Passport</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature Cards -->
+            <div class="mt-12 sm:mt-16 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+                        <i data-lucide="ruler" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-sm">Exact cm Precision</h3>
+                    <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Set any width & height in centimeters. Every slot is calculated in exact millimeters for A4 paper.</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                    <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-3">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-sm">Mix Custom Sizes</h3>
+                    <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Give each photo its own custom size and our 2D auto-packer arranges them cleanly without overlap.</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+                        <i data-lucide="scissors" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-sm">Cut Lines & Trim Marks</h3>
+                    <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Dashed borders, corner ruler ticks, and adjustable 0–8 mm gaps make cutting fast and accurate.</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+                        <i data-lucide="file-down" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-sm">300 DPI PDF Export</h3>
+                    <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Download crisp multi-page A4 PDFs ready for home printers or print shops at 100% actual size.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Main Workspace Layout -->
-    <div id="main-layout" class="flex-1 flex overflow-hidden relative">
+    <div id="main-layout" class="hidden flex-1 overflow-hidden relative">
 
         <!-- Left Configuration Sidebar -->
-        <aside id="sidebar-panel" class="w-80 sm:w-88 bg-white border-r border-slate-200 flex flex-col shrink-0 z-30 fixed inset-y-0 left-0 transform -translate-x-full lg:relative lg:translate-x-0 transition-transform duration-200 ease-in-out overflow-y-auto">
+        <aside id="sidebar-panel" class="w-[88vw] max-w-[340px] lg:w-[340px] bg-white border-r border-slate-200 flex flex-col shrink-0 z-30 fixed inset-y-0 left-0 transform -translate-x-full lg:relative lg:translate-x-0 transition-transform duration-200 ease-in-out overflow-y-auto">
             <!-- Mobile Drawer Header -->
             <div class="lg:hidden flex items-center justify-between p-4 border-b border-slate-200">
                 <span class="font-bold text-slate-800">Layout Settings</span>
@@ -403,7 +522,7 @@
             </div>
 
             <!-- Scrollable Canvas Area -->
-            <div id="workspace-scroll" class="flex-1 overflow-auto p-4 sm:p-8 flex flex-col items-center">
+            <div id="workspace-scroll" class="flex-1 overflow-auto p-3 sm:p-6 lg:p-8 pb-24 sm:pb-12 flex flex-col items-center">
 
                 <!-- Empty State Onboarding Card -->
                 <div id="empty-state" class="max-w-lg w-full my-auto bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 text-center shadow-sm">
@@ -447,11 +566,27 @@
 
             </div>
         </main>
+
+        <!-- Mobile Sticky Bottom Action Bar -->
+        <div id="mobile-bottom-bar" class="sm:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2 z-20">
+            <button id="mobile-settings-btn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 active:bg-slate-50">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                <span>Settings</span>
+            </button>
+            <button id="mobile-add-btn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs font-semibold rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/70 active:bg-indigo-100">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add</span>
+            </button>
+            <button id="mobile-export-btn" type="button" class="flex-[1.4] inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs font-semibold rounded-xl bg-indigo-600 text-white shadow-sm active:bg-indigo-700 disabled:opacity-50">
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+                <span>PDF</span>
+            </button>
+        </div>
     </div>
 
     <!-- Photo Crop / Focus Adjustment Modal -->
-    <div id="crop-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200">
+    <div id="crop-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-5 shadow-xl border border-slate-200">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 class="font-bold text-slate-900 text-base">Adjust Photo Size & Framing</h3>
                 <button id="close-crop-modal" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
@@ -632,10 +767,22 @@
             exportPdfBtn: document.getElementById('export-pdf-btn'),
             exportBtnText: document.getElementById('export-btn-text'),
 
-            // Mobile sidebar
+            // Home & Navigation
+            homeView: document.getElementById('home-view'),
+            mainLayout: document.getElementById('main-layout'),
+            brandHomeBtn: document.getElementById('brand-home-btn'),
+            navHomeBtn: document.getElementById('nav-home-btn'),
+            navStudioBtn: document.getElementById('nav-studio-btn'),
+            homeUploadBtn: document.getElementById('home-upload-btn'),
+            homeSamplesBtn: document.getElementById('home-samples-btn'),
+            homeOpenStudioBtn: document.getElementById('home-open-studio-btn'),
+
+            // Mobile bottom bar & sidebar
             sidebarPanel: document.getElementById('sidebar-panel'),
             sidebarBackdrop: document.getElementById('sidebar-backdrop'),
             mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
+            mobileAddBtn: document.getElementById('mobile-add-btn'),
+            mobileExportBtn: document.getElementById('mobile-export-btn'),
             closeSidebarBtn: document.getElementById('close-sidebar-btn'),
 
             // Crop Modal
@@ -669,8 +816,23 @@
             lucide.createIcons();
             autoAdjustInitialZoom();
             bindEvents();
+            setActiveView('home');
             renderAll();
         });
+
+        function setActiveView(view) {
+            const isHome = view === 'home';
+            els.homeView.classList.toggle('hidden', !isHome);
+            els.mainLayout.classList.toggle('hidden', isHome);
+            els.mainLayout.classList.toggle('flex', !isHome);
+
+            els.navHomeBtn.className = isHome
+                ? 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-xl text-indigo-700 bg-indigo-50 transition'
+                : 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition';
+            els.navStudioBtn.className = !isHome
+                ? 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-xl text-indigo-700 bg-indigo-50 transition'
+                : 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition';
+        }
 
         function autoAdjustInitialZoom() {
             const w = window.innerWidth;
@@ -888,6 +1050,7 @@
 
             const results = (await Promise.all(loadedPromises)).filter(Boolean);
             state.photos.push(...results);
+            setActiveView('studio');
             renderAll();
             showToast(`Added ${results.length} photo${results.length > 1 ? 's' : ''} to A4 layout!`, 'success');
         }
@@ -980,6 +1143,7 @@
             }
 
             state.photos = newSamples;
+            setActiveView('studio');
             renderAll();
             showToast(`Loaded 28 sample photos across ${Math.ceil(28 / calculateLayoutMetrics().perPage)} A4 pages!`, 'success');
         }
@@ -1012,6 +1176,7 @@
 
             // Toggle buttons & empty state
             els.exportPdfBtn.disabled = totalPhotos === 0;
+            els.mobileExportBtn.disabled = totalPhotos === 0;
             els.clearAllBtn.classList.toggle('hidden', totalPhotos === 0);
 
             if (totalPhotos === 0) {
@@ -1107,6 +1272,12 @@
                             tag.textContent = `#${globalIdx + 1}`;
                             slotEl.appendChild(tag);
                         }
+
+                        // Tap-to-edit indicator for touch devices
+                        const tapHint = document.createElement('div');
+                        tapHint.className = 'slot-tap-hint absolute bottom-1 right-1 bg-slate-900/70 text-white px-1.5 py-0.5 rounded text-[9px] font-semibold pointer-events-none';
+                        tapHint.textContent = `${pWcm}×${pHcm}`;
+                        slotEl.appendChild(tapHint);
 
                         // Hover Action Controls
                         const controls = document.createElement('div');
@@ -1653,10 +1824,17 @@
                 renderAll();
             });
 
-            // Delegated Slot Action Buttons (Rotate, Crop, Duplicate, Remove)
+            // Delegated Slot Action Buttons (Rotate, Crop, Duplicate, Remove) & Mobile Tap Toggle
             els.pagesContainer.addEventListener('click', (e) => {
                 const btn = e.target.closest('button[data-action]');
-                if (!btn) return;
+                if (!btn) {
+                    const slot = e.target.closest('.photo-slot');
+                    document.querySelectorAll('.photo-slot.slot-active').forEach(el => {
+                        if (el !== slot) el.classList.remove('slot-active');
+                    });
+                    if (slot) slot.classList.toggle('slot-active');
+                    return;
+                }
                 const action = btn.dataset.action;
                 const idx = Number(btn.dataset.idx);
                 const photo = state.photos[idx];
@@ -1754,6 +1932,16 @@
 
             // PDF Export Button
             els.exportPdfBtn.addEventListener('click', generateHighResA4Pdf);
+            els.mobileExportBtn.addEventListener('click', generateHighResA4Pdf);
+            els.mobileAddBtn.addEventListener('click', () => els.fileInput.click());
+
+            // Home & Studio Navigation
+            els.brandHomeBtn.addEventListener('click', () => setActiveView('home'));
+            els.navHomeBtn.addEventListener('click', () => setActiveView('home'));
+            els.navStudioBtn.addEventListener('click', () => setActiveView('studio'));
+            els.homeOpenStudioBtn.addEventListener('click', () => setActiveView('studio'));
+            els.homeUploadBtn.addEventListener('click', () => els.fileInput.click());
+            els.homeSamplesBtn.addEventListener('click', () => loadSamplePhotos(28));
 
             // Mobile Sidebar Toggle
             els.mobileSettingsBtn.addEventListener('click', () => {
